@@ -91,6 +91,7 @@ cdef class Constraint:
     cdef cpConstraint *_constraint
     cdef object _a
     cdef object _b
+    cdef dict _handlers
     cdef int automanaged
 
 cdef class GrooveJoint(Constraint):
