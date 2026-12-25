@@ -41,74 +41,35 @@ cdef void _call_shape_query_func(cpShape *shape, cpContactPointSet *points, void
     space._add_query_hits(py_shape)
 
 
-cdef bool _call_collision_begin_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
-    global handlers
-    cdef Space space
-    space = <Space>data
+cdef bool _call_collision_handler(cpArbiter *_arb, cpSpace *_space, void *data, int index) noexcept:
+    # The callbacks come with the arbiter, and aren't looked up by the collision
+    # types of its shapes, because a callback can change those.
+    cdef object func = (<tuple>data)[index]
+    if func is None:
+        return True
+    cdef Space space = <Space><void *>_space.data
     arbiter = Arbiter(space)
     arbiter._arbiter = _arb
-    shapes = arbiter.shapes
-    shape1 = shapes[0]
-    shape2 = shapes[1]
-    if shape1 is not None and shape2 is not None:
-        a = shape1.collision_type
-        b = shape2.collision_type
-        if handlers[(a, b)]['begin_func'] is not None:
-            if handlers[(a, b)]['begin_func'](space, arbiter):
-                return True
-            else:
-                return False
-    return True
+    shape1, shape2 = arbiter.shapes
+    if shape1 is None or shape2 is None:
+        return True
+    return True if func(space, arbiter) else False
+
+
+cdef bool _call_collision_begin_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
+    return _call_collision_handler(_arb, _space, data, 0)
 
 
 cdef bool _call_collision_pre_solve_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
-    global handlers
-    cdef Space space
-    space = <Space>data
-    arbiter = Arbiter(space)
-    arbiter._arbiter = _arb
-    shapes = arbiter.shapes
-    shape1 = shapes[0]
-    shape2 = shapes[1]
-    if shape1 is not None and shape2 is not None:
-        a = shape1.collision_type
-        b = shape2.collision_type
-        if handlers[(a, b)]['pre_solve_func'] is not None:
-            if handlers[(a, b)]['pre_solve_func'](space, arbiter):
-                return True
-            else:
-                return False
-    return True
+    return _call_collision_handler(_arb, _space, data, 1)
+
 
 cdef void _call_collision_post_solve_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
-    global handlers
-    cdef Space space
-    space = <Space>data
-    arbiter = Arbiter(space)
-    arbiter._arbiter = _arb
-    shapes = arbiter.shapes
-    shape1 = shapes[0]
-    shape2 = shapes[1]
-    if shape1 is not None and shape2 is not None:
-        a = shape1.collision_type
-        b = shape2.collision_type
-        if handlers[(a, b)]['post_solve_func'] is not None:
-            handlers[(a, b)]['post_solve_func'](space, arbiter)
+    _call_collision_handler(_arb, _space, data, 2)
+
 
 cdef void _call_collision_separate_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
-    global handlers
-    cdef Space space
-    space = <Space>data
-    arbiter = Arbiter(space)
-    arbiter._arbiter = _arb
-    shapes = arbiter.shapes
-    shape1 = shapes[0]
-    shape2 = shapes[1]
-    if shape1 is not None and shape2 is not None:
-        a = shape1.collision_type
-        b = shape2.collision_type
-        if handlers[(a, b)]['separate_func'] is not None:
-            handlers[(a, b)]['separate_func'](space, arbiter)
+    _call_collision_handler(_arb, _space, data, 3)
 
 
 cdef bool _collision_begin_func(cpArbiter *_arb, cpSpace *_space, void *_data) noexcept:
@@ -549,15 +510,11 @@ cdef class Space:
                     or self._static_shapes.get(_shape.hashid_private, None)
 
     cdef void _add_c_collision_handler(self, a, b):
-        cpSpaceAddCollisionHandler(self._space, a, b, _call_collision_begin_func, _call_collision_pre_solve_func, _call_collision_post_solve_func, _call_collision_separate_func, <void *>self)
-
-    def _set_py_collision_handlers(self, a, b, begin, pre_solve, post_solve, separate):
-        global handlers
-        handlers[(a, b)] = {'begin_func': begin, 'pre_solve_func': pre_solve, 'post_solve_func': post_solve, 'separate_func': separate}
+        cpSpaceAddCollisionHandler(self._space, a, b, _call_collision_begin_func, _call_collision_pre_solve_func, _call_collision_post_solve_func, _call_collision_separate_func, <void *>self._handlers[(a, b)])
 
     def add_collision_handler(self, a, b, begin=None, pre_solve=None, post_solve=None, separate=None, *args, **kwargs):
-        self._set_py_collision_handlers(a, b, begin, pre_solve, post_solve, separate)
-
+        # Chipmunk only borrows the callbacks, so keep them here
+        self._handlers[(a, b)] = (begin, pre_solve, post_solve, separate)
         self._add_c_collision_handler(a, b)
         
 
