@@ -12,7 +12,7 @@ cdef class Body:
         self._constraints = []
         if mass is None and moment is None:
             self._body = cpBodyNewStatic()
-        elif mass is 'INF' and moment is 'INF':
+        elif mass == 'INF' and moment == 'INF':
             self._body = cpBodyNew(INFINITY, INFINITY)
         else:
             self._body = cpBodyNew(float(mass), float(moment))
@@ -24,115 +24,137 @@ cdef class Body:
         if self.automanaged:
             cpBodyFree(self._body)
 
-    property mass:
+    @property
+    def mass(self):
         '''
         Mass of the body
         '''
-        def __get__(self):
-            return self._body.m
-        def __set__(self, mass):
-            cpBodySetMass(self._body, mass)
+        return self._body.m
 
-    property moment:
+    @mass.setter
+    def mass(self, mass):
+        cpBodySetMass(self._body, mass)
+
+    @property
+    def moment(self):
         '''
         Moment of the body
         '''
-        def __get__(self):
-            return self._body.i
-        def __set__(self, moment):
-            cpBodySetMoment(self._body, moment)
+        return self._body.i
 
-    property speed:
-        def __get__(self):
-            return cpvlength(self._body.v)
+    @moment.setter
+    def moment(self, moment):
+        cpBodySetMoment(self._body, moment)
 
-    property angle:
+    @property
+    def speed(self):
+        return cpvlength(self._body.v)
+
+    @property
+    def angle(self):
         '''
         The rotation of the body
         '''
-        def __get__(self):
-            return self._body.a
-        def __set__(self, angle):
-            cpBodySetAngle(self._body, angle)
+        return self._body.a
 
-    property rotation_vector:
+    @angle.setter
+    def angle(self, angle):
+        cpBodySetAngle(self._body, angle)
+
+    @property
+    def rotation_vector(self):
         '''
         The rotation vector of the body as a unit vector
         '''
-        def __get__(self):
-            rot = self._body.rot
-            return Vec2d(rot.x, rot.y)
+        rot = self._body.rot
+        return Vec2d(rot.x, rot.y)
 
-    property torque:
-        def __get__(self):
-            return self._body.t
-        def __set__(self, t):
-            self._body.t = t
+    @property
+    def torque(self):
+        return self._body.t
 
-    property position:
-        def __get__(self):
-            p = self._body.p
-            return Vec2d(p.x, p.y)
-        def __set__(self, pos):
-            self._body.p = cpv(pos[0], pos[1])
+    @torque.setter
+    def torque(self, t):
+        self._body.t = t
 
-    property velocity:
-        def __get__(self):
-            v = self._body.v
-            return Vec2d(v.x, v.y)
-        def __set__(self, vel):
-            self._body.v = cpv(vel[0], vel[1])
+    @property
+    def position(self):
+        p = self._body.p
+        return Vec2d(p.x, p.y)
 
-    property velocity_limit:
-        def __get__(self):
-            return self._body.v_limit
-        def __set__(self, vel):
-            self._body.v_limit = vel
+    @position.setter
+    def position(self, pos):
+        self._body.p = cpv(pos[0], pos[1])
 
-    property angular_velocity:
-        def __get__(self):
-            return self._body.w
-        def __set__(self, w):
-            self._body.w = w
+    @property
+    def velocity(self):
+        v = self._body.v
+        return Vec2d(v.x, v.y)
 
-    property angular_velocity_limit:
-        def __get__(self):
-            return self._body.w_limit
-        def __set__(self, w):
-            self._body.w_limit = w
+    @velocity.setter
+    def velocity(self, vel):
+        self._body.v = cpv(vel[0], vel[1])
 
-    property force:
-        def __get__(self):
-            return self._body.f
-        def __set__(self, f):
-            self._body.f = cpv(f.x, f.y)
+    @property
+    def velocity_limit(self):
+        return self._body.v_limit
 
-    property data:
-        def __get__(self):
-            return self._data
-        def __set__(self, data):
-            self._data = data
+    @velocity_limit.setter
+    def velocity_limit(self, vel):
+        self._body.v_limit = vel
 
-    property is_sleeping:
+    @property
+    def angular_velocity(self):
+        return self._body.w
+
+    @angular_velocity.setter
+    def angular_velocity(self, w):
+        self._body.w = w
+
+    @property
+    def angular_velocity_limit(self):
+        return self._body.w_limit
+
+    @angular_velocity_limit.setter
+    def angular_velocity_limit(self, w):
+        self._body.w_limit = w
+
+    @property
+    def force(self):
+        return self._body.f
+
+    @force.setter
+    def force(self, f):
+        self._body.f = cpv(f.x, f.y)
+
+    @property
+    def data(self):
+        return self._data
+
+    @data.setter
+    def data(self, data):
+        self._data = data
+
+    @property
+    def is_sleeping(self):
         '''
         Returns true if the body is sleeping.
         '''
-        def __get__(self):
-            return cpBodyIsSleeping(self._body)
+        return cpBodyIsSleeping(self._body)
 
-    property is_rogue:
+    @property
+    def is_rogue(self):
         '''
         Returns true if the body has not been added to a space.
         '''
-        def __get__(self):
-            return cpBodyIsRogue(self._body)
+        return cpBodyIsRogue(self._body)
 
-    property is_static:
+    @property
+    def is_static(self):
         '''
         Returns true if the body is a static body
         '''
-        def __get__(self):
-            return cpBodyIsStatic(self._body)
+        return cpBodyIsStatic(self._body)
 
     def apply_impulse(self, j, r=(0, 0)):
         '''

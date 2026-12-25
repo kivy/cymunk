@@ -76,3 +76,21 @@ space.step(1 / 60.)
     result = subprocess.run(
         [sys.executable, '-c', code], capture_output=True, text=True)
     assert (result.returncode, result.stderr) == (0, '')
+
+
+def test_joint_callbacks_can_be_read():
+    a, b, joint = make_joint('PinJoint')
+    assert joint.pre_solve is None and joint.post_solve is None
+
+    def callback(joint, space):
+        pass
+    joint.pre_solve = callback
+    assert joint.pre_solve is callback and joint.post_solve is None
+
+
+def test_infinite_mass():
+    # Not the same object as the string that body.pxi compares it with
+    infinite = ''.join(['I', 'N', 'F'])
+    body = cy.Body(infinite, infinite)
+    assert body.mass == body.moment == float('inf')
+    assert not body.is_static

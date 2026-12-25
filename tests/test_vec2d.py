@@ -94,3 +94,25 @@ def test_vec2d_indexerror():
     v = cy.Vec2d(1, 2)
     with pytest.raises(IndexError):
         v[2] = 1
+
+
+def test_vec2d_compare():
+    v = cy.Vec2d(1, 2)
+    for other in (cy.Vec2d(1, 2), (1, 2), [1, 2]):
+        assert v == other and other == v
+        assert not v != other and not other != v
+    for other in (cy.Vec2d(1, 3), (1, 2, 3), 1, None, 'ab'):
+        assert v != other and other != v
+        assert not v == other and not other == v
+    with pytest.raises(TypeError):
+        v < cy.Vec2d(3, 4)
+
+
+def test_vec2d_length_and_angle():
+    v = cy.Vec2d(3, 4)
+    assert v.length == 5
+    v.length = 10
+    assert tuple(v) == pytest.approx((6, 8))
+    v.angle_degrees = 90
+    assert tuple(v) == pytest.approx((0, 10), abs=1e-5)
+    assert v.angle_degrees == pytest.approx(90)
