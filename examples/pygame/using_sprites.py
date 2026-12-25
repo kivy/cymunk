@@ -7,6 +7,7 @@ __version__ = "$Id:$"
 __docformat__ = "reStructuredText"
 
 import math, random
+from os.path import abspath, dirname, join
 
 import pygame
 from pygame.locals import *
@@ -31,7 +32,9 @@ def main():
     space.gravity = Vec2d(0.0, -900.0)
     
     ## logo
-    logo_img = pygame.image.load("pymunk_logo_googlecode.png")
+    logo_img = pygame.image.load(join(
+        dirname(dirname(abspath(__file__))), 'assets',
+        'pymunk_logo_googlecode.png'))
     logos = []
     
     
