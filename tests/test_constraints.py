@@ -1,0 +1,78 @@
+import gc
+import subprocess
+import sys
+import weakref
+
+import cymunk as cy
+import pytest
+
+ZERO = (0, 0)
+JOINTS = {
+    'GrooveJoint': (ZERO, (5, 0), ZERO),
+    'PinJoint': (ZERO, ZERO),
+    'PivotJoint': (ZERO, ZERO),
+    'SlideJoint': (ZERO, ZERO, 1, 20),
+    'DampedSpring': (ZERO, ZERO, 10, 5, 1),
+    'DampedRotarySpring': (0, 5, 1),
+    'RotaryLimitJoint': (-1, 1),
+    'GearJoint': (0, 1),
+}
+
+
+def make_joint(name):
+    a, b = cy.Body(1, 1), cy.Body(1, 1)
+    b.position = 10, 0
+
+    # A Python class, because the built-in ones can't be weakly referenced
+    class Joint(getattr(cy, name)):
+        pass
+    return a, b, Joint(a, b, *JOINTS[name])
+
+
+@pytest.mark.parametrize('name', sorted(JOINTS))
+def test_joint_is_freed(name):
+    a, b, joint = make_joint(name)
+    space = cy.Space()
+    space.add(a, b, joint)
+    ref = weakref.ref(joint)
+    del joint
+    space.step(1 / 60.)
+    gc.collect()
+    assert ref() is not None    # the space still uses it
+
+    space.remove(ref())
+    gc.collect()
+    assert ref() is None
+    space.step(1 / 60.)
+
+
+def test_joint_callbacks():
+    calls = []
+    space = cy.Space()
+    for name in ('PinJoint', 'PivotJoint'):
+        a, b, joint = make_joint(name)
+        joint.pre_solve = lambda joint, space, name=name: calls.append(
+            ('pre', name, joint, space))
+        joint.post_solve = lambda joint, space, name=name: calls.append(
+            ('post', name, joint, space))
+        space.add(a, b, joint)
+    space.step(1 / 60.)
+    pin, pivot = space.constraints
+    assert calls == [
+        ('pre', 'PinJoint', pin, space), ('pre', 'PivotJoint', pivot, space),
+        ('post', 'PinJoint', pin, space), ('post', 'PivotJoint', pivot, space)]
+
+
+def test_exit_with_joints():
+    code = '''
+import cymunk as cy
+a, b = cy.Body(1, 1), cy.Body(1, 1)
+b.position = 10, 0
+joint = cy.PinJoint(a, b, (0, 0), (0, 0))
+space = cy.Space()
+space.add(a, b, joint)
+space.step(1 / 60.)
+'''
+    result = subprocess.run(
+        [sys.executable, '-c', code], capture_output=True, text=True)
+    assert (result.returncode, result.stderr) == (0, '')

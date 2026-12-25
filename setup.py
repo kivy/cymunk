@@ -22,7 +22,10 @@ c_chipmunk_files = [join(c_chipmunk_src, x) for x in (
     'cpVect.c', 'cpPolyShape.c', 'cpSpaceComponent.c', 'cpBody.c',
     'cpHashSet.c')]
 
-extra_compile_args = [cstdarg, '-ffast-math', '-fPIC', '-DCHIPMUNK_FFI']
+# Chipmunk uses infinity to mark static bodies and to turn off sleeping, but
+# -ffast-math lets the compiler assume that infinity is never used.
+extra_compile_args = [cstdarg, '-ffast-math', '-fno-finite-math-only', '-fPIC',
+                      '-DCHIPMUNK_FFI']
 
 if platform == 'darwin':
     extra_compile_args += ['-Wno-implicit-function-declaration', '-Wno-incompatible-function-pointer-types']

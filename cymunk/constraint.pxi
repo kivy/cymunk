@@ -17,23 +17,17 @@ http://www.youtube.com/watch?v=ZgJJZTS0aMM
     
 """   
 
-constraint_handlers = {}
-
 cdef void _call_constraint_presolve_func(cpConstraint *constraint,
     cpSpace *space) noexcept:
-    global constraint_handlers
     py_space = <object><void *>space.data
-    py_constraint = <object><void *>constraint.data
-    constraint_dict = constraint_handlers[py_constraint]
-    constraint_dict['pre_solve'](py_constraint, py_space)
+    py_constraint = <Constraint><void *>constraint.data
+    py_constraint._handlers['pre_solve'](py_constraint, py_space)
 
 cdef void _call_constraint_postsolve_func(cpConstraint *constraint, 
     cpSpace *space) noexcept:
-    global constraint_handlers
     py_space = <object><void *>space.data
-    py_constraint = <object><void *>constraint.data
-    constraint_dict = constraint_handlers[py_constraint]
-    constraint_dict['post_solve'](py_constraint, py_space)
+    py_constraint = <Constraint><void *>constraint.data
+    py_constraint._handlers['post_solve'](py_constraint, py_space)
 
 
 cdef class Constraint:
@@ -43,13 +37,13 @@ cdef class Constraint:
     instead use one of the specific constraints such as the PinJoint.
     """
 
-    def __init__(self):
+    # Not __init__, which the joints override without calling this one
+    def __cinit__(self):
         self._constraint = NULL
+        self._handlers = {}
         self.automanaged = 1
 
     def __dealloc__(self):
-        global constraint_handlers
-        del constraint_handlers[self]
         if self.automanaged:
             cpConstraintFree(self._constraint)
 
@@ -121,12 +115,10 @@ cdef class Constraint:
         self._b = b
 
     def _set_py_presolve_handler(self, presolve_func):
-        global constraint_handlers
-        constraint_handlers[self]['pre_solve'] = presolve_func
+        self._handlers['pre_solve'] = presolve_func
 
     def _set_py_postsolve_handler(self, postsolve_func):
-        global constraint_handlers
-        constraint_handlers[self]['post_solve'] = postsolve_func
+        self._handlers['post_solve'] = postsolve_func
 
 
 cdef class GrooveJoint(Constraint):
@@ -136,8 +128,6 @@ cdef class GrooveJoint(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._groovejoint = <cpGrooveJoint *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
 
     property groove_a:
         def __get__(self):
@@ -166,8 +156,6 @@ cdef class PinJoint(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._pinjoint = <cpPinJoint *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
 
     property anchor1:
         def __get__(self):
@@ -192,8 +180,6 @@ cdef class DampedSpring(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._dampedspring = <cpDampedSpring *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
 
     property anchor1:
         def __get__(self):
@@ -235,8 +221,6 @@ cdef class DampedRotarySpring(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._dampedspring = <cpDampedRotarySpring *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
 
     property rest_angle:
         def __get__(self):
@@ -264,8 +248,6 @@ cdef class RotaryLimitJoint(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._rotaryLimitJoint = <cpRotaryLimitJoint *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
 
     property min:
         def __get__(self):
@@ -289,8 +271,6 @@ cdef class SlideJoint(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._slidejoint = <cpSlideJoint *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
 
     property anchor1:
         def __get__(self):
@@ -370,8 +350,6 @@ cdef class PivotJoint(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._pivotjoint = <cpPivotJoint *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
     
     property anchor1:
         def __get__(self):
@@ -393,8 +371,6 @@ cdef class GearJoint(Constraint):
         self._set_bodies(a,b)
         self._constraint.data = <cpDataPointer><void *>self
         self._gearjoint = <cpGearJoint *>self._constraint
-        global constraint_handlers
-        constraint_handlers[self] = {}
 
     property phase:
         def __get__(self):
