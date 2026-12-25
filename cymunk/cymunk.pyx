@@ -1,3 +1,6 @@
+# Vec2d's operators also handle a Vec2d on the right, such as 2 * vec
+# cython: c_api_binop_methods=True
+
 include "constraint.pxi"
 include "core.pxi"
 include "body.pxi"

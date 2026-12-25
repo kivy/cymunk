@@ -80,7 +80,7 @@ cdef bool _call_collision_pre_solve_func(cpArbiter *_arb, cpSpace *_space, void 
                 return False
     return True
 
-cdef bool _call_collision_post_solve_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
+cdef void _call_collision_post_solve_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
     global handlers
     cdef Space space
     space = <Space>data
@@ -93,13 +93,9 @@ cdef bool _call_collision_post_solve_func(cpArbiter *_arb, cpSpace *_space, void
         a = shape1.collision_type
         b = shape2.collision_type
         if handlers[(a, b)]['post_solve_func'] is not None:
-            if handlers[(a, b)]['post_solve_func'](space, arbiter):
-                return True
-            else:
-                return False
-    return False
+            handlers[(a, b)]['post_solve_func'](space, arbiter)
 
-cdef bool _call_collision_separate_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
+cdef void _call_collision_separate_func(cpArbiter *_arb, cpSpace *_space, void *data) noexcept:
     global handlers
     cdef Space space
     space = <Space>data
@@ -112,11 +108,7 @@ cdef bool _call_collision_separate_func(cpArbiter *_arb, cpSpace *_space, void *
         a = shape1.collision_type
         b = shape2.collision_type
         if handlers[(a, b)]['separate_func'] is not None:
-            if handlers[(a, b)]['separate_func'](space, arbiter):
-                return True
-            else:
-                return False
-    return False
+            handlers[(a, b)]['separate_func'](space, arbiter)
 
 
 cdef bool _collision_begin_func(cpArbiter *_arb, cpSpace *_space, void *_data) noexcept:
@@ -152,7 +144,7 @@ cdef bool _collision_pre_solve_func(cpArbiter *_arb, cpSpace *_space, void *_dat
 
     return True
 
-cdef bool _collision_post_solve_func(cpArbiter *_arb, cpSpace *_space, void *_data) noexcept:
+cdef void _collision_post_solve_func(cpArbiter *_arb, cpSpace *_space, void *_data) noexcept:
     cdef PyObject *obj = <PyObject *>_data
     cdef Space space = <Space>obj
     cdef object func
@@ -162,14 +154,11 @@ cdef bool _collision_post_solve_func(cpArbiter *_arb, cpSpace *_space, void *_da
         if func is not None:
             arbiter = Arbiter(space)
             arbiter._arbiter = _arb
-            if func(arbiter,
-                    *space._default_handlers[-2],
-                    **space._default_handlers[-1]):
-                return True
+            func(arbiter,
+                 *space._default_handlers[-2],
+                 **space._default_handlers[-1])
 
-    return False
-
-cdef bool _collision_seperate_func(cpArbiter *_arb, cpSpace *_space, void *_data) noexcept:
+cdef void _collision_seperate_func(cpArbiter *_arb, cpSpace *_space, void *_data) noexcept:
     cdef PyObject *obj = <PyObject *>_data
     cdef Space space = <Space>obj
     cdef object func
@@ -179,12 +168,9 @@ cdef bool _collision_seperate_func(cpArbiter *_arb, cpSpace *_space, void *_data
         if func is not None:
             arbiter = Arbiter(space)
             arbiter._arbiter = _arb
-            if func(arbiter,
-                    *space._default_handlers[-2],
-                    **space._default_handlers[-1]):
-                return True
-
-    return False
+            func(arbiter,
+                 *space._default_handlers[-2],
+                 **space._default_handlers[-1])
 
 cdef class Space:
     '''
@@ -357,7 +343,7 @@ cdef class Space:
             if self._space.arbiters_private == NULL:
                 return []
             cdef list ret = []
-            cdef cpArray *arr = self._space.arbiters_private
+            cdef cpArray *arr = <cpArray *>self._space.arbiters_private
             cdef unsigned int i, j, n = arr[0].num
             cdef cpArbiter **data = <cpArbiter**>arr[0].arr
             cdef cpArbiter *cp_arbiter

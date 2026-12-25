@@ -17,8 +17,8 @@ window = pyglet.window.Window(width=600,height=600)
 fps_display = pyglet.clock.ClockDisplay()
 
 logo_img = pyglet.resource.image('pymunk_logo_googlecode.png')
-logo_img.anchor_x = logo_img.width/2
-logo_img.anchor_y = logo_img.height/2
+logo_img.anchor_x = logo_img.width//2
+logo_img.anchor_y = logo_img.height//2
 logos = []
 batch = pyglet.graphics.Batch()
 

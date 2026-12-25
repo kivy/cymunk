@@ -38,7 +38,7 @@ class Playground(Widget):
         space.collision_slop = 0.5
 
         # create 4 segments that will act as a bounds
-        for x in xrange(4):
+        for x in range(4):
             seg = cy.Segment(space.static_body,
                     cy.Vec2d(0, 0), cy.Vec2d(0, 0), 0)
             seg.elasticity = 0.6
@@ -78,7 +78,7 @@ class Playground(Widget):
         self.update_objects()
 
     def update_objects(self):
-        for body, obj in self.cmap.iteritems():
+        for body, obj in self.cmap.items():
             p = body.position
             radius, color, rect = obj
             rect.pos = p.x - radius, p.y - radius

@@ -46,7 +46,9 @@ cdef extern from "chipmunk/chipmunk.h":
         # The designated static body for this space
         cpBody *staticBody
         # Currently active arbiters (internal used for contacts property)
-        cpArray *arbiters_private
+        # A cpArray, but Chipmunk's own type of that name is opaque here, so it
+        # has to be cast to the copy above
+        void *arbiters_private
 
     cdef cpSpace* cpSpaceAlloc()
     cdef cpSpace* cpSpaceInit(cpSpace *space)
@@ -118,8 +120,8 @@ cdef extern from "chipmunk/chipmunk.h":
 
     ctypedef cpBool(* cpCollisionBeginFunc)(cpArbiter *arb, cpSpace *space, void *data)
     ctypedef cpBool(* cpCollisionPreSolveFunc)(cpArbiter *arb, cpSpace *space, void *data)
-    ctypedef cpBool(* cpCollisionPostSolveFunc)(cpArbiter *arb, cpSpace *space, void *data)
-    ctypedef cpBool(* cpCollisionSeparateFunc)(cpArbiter *arb, cpSpace *space, void *data)
+    ctypedef void(* cpCollisionPostSolveFunc)(cpArbiter *arb, cpSpace *space, void *data)
+    ctypedef void(* cpCollisionSeparateFunc)(cpArbiter *arb, cpSpace *space, void *data)
 
     void cpSpaceAddCollisionHandler(
         cpSpace *space,
