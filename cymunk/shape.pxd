@@ -42,8 +42,6 @@ cdef extern from "chipmunk/chipmunk.h":
     cpShape cpCircleShape
     CP_DeclareShapeGetter(cpCircleShape, cpFloat, Radius)
     cpShape* cpCircleShapeNew(cpBody *body, cpFloat radius, cpVect offset)
-    void cpCircleShapeSetRadius(cpShape *shape, cpFloat radius)
-    void cpCircleShapeSetOffset(cpShape *shape, cpVect offset)
 
     cpShape* cpBoxShapeNew(cpBody *body, cpFloat width, cpFloat heigth)
 
@@ -56,3 +54,6 @@ cdef extern from "chipmunk/chipmunk.h":
     
     cpVect cpPolyShapeGetVert(cpShape* shape, int idx)
 
+cdef extern from "chipmunk/chipmunk_unsafe.h":
+    void cpCircleShapeSetRadius(cpShape *shape, cpFloat radius)
+    void cpCircleShapeSetOffset(cpShape *shape, cpVect offset)
