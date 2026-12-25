@@ -129,7 +129,7 @@ cdef class Vec2d:
             return not val
         return val
 
-    def __nonzero__(self):
+    def __bool__(self):
         return self.x != 0.0 or self.y != 0.0
 
     # Generic operator handlers
@@ -225,15 +225,6 @@ cdef class Vec2d:
         return self
 
     # Division
-    def __div__(self, other):
-        if isinstance(self, Vec2d):
-            return self._o2(other, operator.div)
-        else:
-            return other._r_o2(self, operator.div)
-
-    def __idiv__(self, other):
-        return self._io(other, operator.div)
-
     def __floordiv__(self, other):
         if isinstance(self, Vec2d):
             return self._o2(other, operator.floordiv)
@@ -596,7 +587,7 @@ cdef class Arbiter:
             if self._contacts is None:
                 point_set = cpArbiterGetContactPointSet(self._arbiter)
                 self._contacts = []
-                for i in xrange(point_set.count):
+                for i in range(point_set.count):
                     point = cpArbiterGetPoint(self._arbiter, i)
                     normal = cpArbiterGetNormal(self._arbiter, i)
                     self._contacts.append(Contact(

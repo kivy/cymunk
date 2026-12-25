@@ -83,7 +83,7 @@ class PyramidDemo:
         ### Clear the screen
         self.screen.fill(THECOLORS["white"])          
         
-        for shape in self.space.shapes.itervalues():
+        for shape in self.space.shapes.values():
             if shape.body.is_static:
                 body = shape.body
                 pv1 = self.flipyv(body.position + shape.a.cpvrotate(body.rotation_vector))
@@ -94,7 +94,7 @@ class PyramidDemo:
                     continue
                 ps = shape.get_vertices()
                 ps.append(ps[0])
-                ps = map(self.flipyv, ps)
+                ps = list(map(self.flipyv, ps))
                  #pygame.draw.lines(self.screen, color, False, ps, 1)
                 pygame.draw.polygon(self.screen, THECOLORS["lightgray"], ps)
                 pygame.draw.polygon(self.screen, THECOLORS["darkgrey"], ps,1)
