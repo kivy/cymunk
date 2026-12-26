@@ -28,13 +28,16 @@ cdef extern from "chipmunk/chipmunk.h":
     cpBool cpBodyIsSleeping(cpBody *body)
     cpBool cpBodyIsRogue(cpBody *body)
     cpBool cpBodyIsStatic(cpBody *body)
+    cpSpace *cpBodyGetSpace(cpBody *body)
 
     cpVect cpBodyLocal2World(cpBody *body, cpVect v)
     cpVect cpBodyWorld2Local(cpBody *body, cpVect v)
 
 
 cdef class Body:
+    #: The body in Chipmunk
     cdef cpBody* _body
+    #: 1 if the body in Chipmunk goes away together with this object
     cdef int automanaged
     cdef object _data
     cdef list _constraints

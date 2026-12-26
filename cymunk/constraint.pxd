@@ -20,6 +20,7 @@ cdef extern from "chipmunk/chipmunk.h":
         cpConstraintPreSolveFunc preSolve
         cpConstraintPostSolveFunc postSolve
         cpDataPointer     data
+        cpSpace *   space_private
 
     ctypedef struct cpPivotJoint:
         cpConstraint constraint
@@ -84,14 +85,18 @@ cdef extern from "chipmunk/chipmunk.h":
         cpFloat min, cpFloat max)
     cpConstraint* cpGrooveJointNew(cpBody *a, cpBody *b, cpVect groove_a, 
         cpVect groove_b, cpVect anchr2)
+    void cpGrooveJointSetGrooveA(cpConstraint *constraint, cpVect value)
+    void cpGrooveJointSetGrooveB(cpConstraint *constraint, cpVect value)
     cpConstraint* cpGearJointNew(cpBody *a, cpBody *b, cpFloat phase, 
         cpFloat ratio)
 
 cdef class Constraint:
+    #: The joint in Chipmunk
     cdef cpConstraint *_constraint
     cdef object _a
     cdef object _b
     cdef dict _handlers
+    #: 1 if the joint in Chipmunk goes away together with this object
     cdef int automanaged
 
 cdef class GrooveJoint(Constraint):

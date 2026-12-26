@@ -1,13 +1,18 @@
+'''Shapes: the outlines of bodies, which decide what bumps into what.'''
+
 from libc.stdlib cimport malloc, free
 
 def is_clockwise(points): 
-    """
-    # from pymunk sourcecode
-    Check if the points given forms a clockwise polygon
-    
-    :return: True if the points forms a clockwise polygon
-    """
-    cdef int a = 0, i = 0, j = 0
+    '''Check in which order the corners of a polygon go around.
+
+    Args:
+        points (list): the corners, such as `[(0, 0), (0, 10), (10, 0)]`.
+
+    Returns:
+        bool: True if they go around like the hands of a clock.
+    '''
+    cdef double a = 0
+    cdef int i = 0, j = 0
     cdef int l_points = len(points)
     for i in range(l_points):
         j = i + 1
@@ -17,10 +22,15 @@ def is_clockwise(points):
     return a <= 0 #or is it the other way around?
 
 def calc_area(points):
-    """Calculate the area of a polygon
-    
-    :return: Area of polygon
-    """
+    '''Work out how big a polygon is.
+
+    Args:
+        points (list): the corners, as a list of tuples.
+
+    Returns:
+        number: the area. It is less than 0 if the corners go around like
+        the hands of a clock.
+    '''
     
     #ref: http://en.wikipedia.org/wiki/Polygon
     
@@ -36,12 +46,14 @@ def calc_area(points):
     return a
 
 def calc_center(points):
-    """
-    # from pymunk sourcecode
-    Calculate the center of a polygon
-    
-    :return: The center (x,y)
-    """
+    '''Find the middle of a polygon, where you could balance it on a finger.
+
+    Args:
+        points (list): the corners, as a list of tuples.
+
+    Returns:
+        tuple: x and y.
+    '''
     
     #ref: http://en.wikipedia.org/wiki/Polygon
     
@@ -60,12 +72,11 @@ def calc_center(points):
     return c
 
 cdef class Shape:
-    '''
-    Base class for all the shapes.
+    '''What all shapes have in common. Don't make one of these. Use `Circle`,
+    `Segment`, `BoxShape` or `Poly`.
 
-    You usually dont want to create instances of this class directly but use one
-    of the specialized shapes instead.
-    '''
+    A shape belongs to one body and moves with it. A body can have many
+    shapes. Add the shape to the space too, or nothing bumps into it.'''
 
     def __init__(self):
         self._shape = NULL
@@ -77,10 +88,9 @@ cdef class Shape:
 
     @property
     def sensor(self):
-        '''
-        A boolean value if this shape is a sensor or not. Sensors only call
-        collision callbacks, and never generate real collisions.
-        '''
+        '''bool: True if things go through it. It still calls your collision
+        functions, so you find out that something is there. Use it for
+        coins and doors.'''
         return self._shape.sensor
 
     @sensor.setter
@@ -89,10 +99,9 @@ cdef class Shape:
 
     @property
     def collision_type(self):
-        '''
-        User defined collision type for the shape. See add_collisionpair_func
-        function for more information on when to use this property
-        '''
+        '''number: what kind of thing it is, such as 1 for a ball and 2 for a
+        coin. You choose the numbers. `Space.add_collision_handler` uses
+        them.'''
         return self._shape.collision_type
 
     @collision_type.setter
@@ -101,11 +110,8 @@ cdef class Shape:
 
     @property
     def group(self):
-        '''
-        Shapes in the same non-zero group do not generate collisions. Useful
-        when creating an object out of many shapes that you don't want to self
-        collide. Defaults to 0
-        '''
+        '''number: shapes with the same group go through each other. Use it
+        for the parts of one figure. 0 means no group.'''
         return self._shape.group
 
     @group.setter
@@ -114,11 +120,10 @@ cdef class Shape:
 
     @property
     def layers(self):
-        '''
-        Shapes only collide if they are in the same bit-planes.
-        i.e. (a.layers & b.layers) != 0.
-        By default, a shape occupies all 32 bit-planes, i.e. layers == -1
-        '''
+        '''number: the layers that it is on. Two shapes only bump if they
+        share a layer. Every layer has its own number: 1, 2, 4, 8 and so
+        on, up to 32 layers. Add them up to use more than one: 1 + 4 is on
+        the first and the third layer. It starts on all of them.'''
         return self._shape.layers
 
     @layers.setter
@@ -127,11 +132,9 @@ cdef class Shape:
 
     @property
     def elasticity(self):
-        '''
-        Elasticity of the shape. A value of 0.0 gives no bounce, while a value
-        of 1.0 will give a 'perfect' bounce. However due to inaccuracies in the
-        simulation using 1.0 or greater is not recommended.
-        '''
+        '''number: how bouncy it is. 0 doesn't bounce, and 1 bounces back
+        almost fully. The values of the two shapes are multiplied, so if
+        one of them is 0, nothing bounces.'''
         return self._shape.e
 
     @elasticity.setter
@@ -140,34 +143,12 @@ cdef class Shape:
 
     @property
     def friction(self):
-        '''
-        Friction coefficient. pymunk uses the Coulomb friction model, a value of
-        0.0 is frictionless.
+        '''number: how much it grips. 0 is like ice, and 1 is like rubber. It
+        can be more than 1. The values of the two shapes are multiplied, so
+        if one of them is 0, things slide.
 
-        A value over 1.0 is perfectly fine.
-        Some real world example values from Wikipedia (Remember that
-        it is what looks good that is important, not the exact value).
-        ==============  ======  ========
-        Material        Other   Friction
-        ==============  ======  ========
-        Aluminium       Steel   0.61
-        Copper          Steel   0.53
-        Brass           Steel   0.51
-        Cast iron       Copper  1.05
-        Cast iron       Zinc    0.85
-        Concrete (wet)  Rubber  0.30
-        Concrete (dry)  Rubber  1.0
-        Concrete        Wood    0.62
-        Copper          Glass   0.68
-        Glass           Glass   0.94
-        Metal           Wood    0.5
-        Polyethene      Steel   0.2
-        Steel           Steel   0.80
-        Steel           Teflon  0.04
-        Teflon (PTFE)   Teflon  0.04
-        Wood            Wood    0.4
-        ==============  ======  ========
-        '''
+        A few real ones: wood on wood 0.4, steel on steel 0.8, rubber on
+        dry concrete 1.0, and rubber on wet concrete 0.3.'''
         return self._shape.u
 
     @friction.setter
@@ -176,11 +157,12 @@ cdef class Shape:
 
     @property
     def surface_velocity(self):
-        '''
-        The surface velocity of the object. Useful for creating conveyor belts
-        or players that move around. This value is only used when calculating
-        friction, not resolving the collision.
-        '''
+        '''tuple: how fast its surface moves, for things that run or roll. It
+        needs friction on both shapes.
+
+        A player with `(50, 0)` runs to the right. A floor pushes the other
+        way: to carry things to the right, a conveyor belt needs
+        `(-50, 0)`.'''
         return (self._shape.surface_v.x, self._shape.surface_v.y)
 
     @surface_velocity.setter
@@ -189,9 +171,7 @@ cdef class Shape:
 
     @property
     def body(self):
-        '''
-        The body this shape is attached to
-        '''
+        '''Body: the body that it belongs to.'''
         return self._body
 
     @property
@@ -199,32 +179,57 @@ cdef class Shape:
         return self._shape.hashid_private
 
     def cache_bb(self):
-        '''
-        Update and returns the bouding box of this shape
+        '''Work out the box around the shape again, for the place where its
+        body is now.
+
+        Returns:
+            dict: its left, bottom, right and top, as
+            `{'l': -9.0, 'b': -8.0, 'r': 11.0, 't': 12.0}`.
         '''
         return cpShapeCacheBB(self._shape)
 
     def point_query(self, p):
-        '''
-        Check if the given point lies within the shape
+        '''Check if a point is inside the shape. Call `cache_bb` first if the
+        body has moved since the last step.
+
+        Args:
+            p (Vec2d): the point in the world. A tuple doesn't work here.
+
+        Returns:
+            bool: True if it is inside.
         '''
         return cpShapePointQuery(self._shape, cpv(p.x, p.y))
 
     def segment_query(self, start, end):
+        '''Check if a line hits the shape, like a laser.
+
+        Args:
+            start (Vec2d or tuple): where the line starts, in the world.
+            end (Vec2d or tuple): where the line ends.
+
+        Returns:
+            SegmentQueryInfo: where it hits, or None if it doesn't.
         '''
-        Check if the line segment from start to end intersects the shape.
-        '''
-        cdef cpSegmentQueryInfo* info
-        if cpShapeSegmentQuery(self._shape, cpv(start.x, start.y), cpv(end.x, end.y), info):
-            return SegmentQueryInfo(self, start, end, info.t, info.n)
+        cdef cpSegmentQueryInfo info
+        if cpShapeSegmentQuery(self._shape, cpv(start[0], start[1]), cpv(end[0], end[1]), &info):
+            return SegmentQueryInfo(self, start, end, info.t, Vec2d(info.n.x, info.n.y))
         return None
+
+    cdef void _reindex(self) noexcept:
+        # The space keeps the outline of shapes that don't move, so tell it that
+        # the outline is new. In a callback the space can't do that.
+        cdef cpSpace *space = cpShapeGetSpace(self._shape)
+        if space != NULL and not cpSpaceIsLocked(space):
+            cpSpaceReindexShape(space, self._shape)
 
 
 cdef class Circle(Shape):
-    '''
-    A circle shape defined by a radius
+    '''A round shape. It is the simplest one, and the fastest.
 
-    This is the fastest and simplest collision shape
+    Args:
+        body (Body): the body that it belongs to.
+        radius (number): from its middle to its edge.
+        offset (tuple): how far its middle is from the middle of the body.
     '''
 
     def __init__(self, Body body, cpFloat radius, offset=(0, 0)):
@@ -236,28 +241,44 @@ cdef class Circle(Shape):
         #self._cs = ct.cast(self._shape, ct.POINTER(cp.cpCircleShape))
 
     def unsafe_set_radius(self, r):
+        '''Change the radius, but don't tell the space. Set the variable
+        `radius` instead, which does both.
+
+        Args:
+            r (number): the new radius.
         '''
-        Unsafe set the radius of the circle.
-        '''
+        self.radius = r
         cpCircleShapeSetRadius(self._shape, r)
 
     def unsafe_set_offset(self, o):
+        '''Move the circle on its body. It is called unsafe because it can
+        suddenly be inside something else, and is then pushed out hard. If
+        it is a static shape, call `space.reindex_static()` afterwards.
+
+        Args:
+            o (Vec2d): how far its middle is from the middle of the body. A
+                tuple doesn't work here.
         '''
-        Unsafe set the offset of the circle.
-        '''
+        self.offset = cpv(o.x, o.y)
         cpCircleShapeSetOffset(self._shape, cpv(o.x, o.y))
 
     @property
     def offset(self):
+        '''Vec2d: how far its middle is from the middle of the body. Change it
+        with `unsafe_set_offset`.'''
         return Vec2d(self.offset.x, self.offset.y)
 
     @property
     def radius(self):
+        '''number: from its middle to its edge. If you make it bigger while it
+        touches something, it is pushed out.'''
         return self.radius
 
     @radius.setter
     def radius(self, radius):
         self.radius = radius
+        cpCircleShapeSetRadius(self._shape, radius)
+        self._reindex()
 
     def _get_radius(self):
         return self.radius
@@ -269,15 +290,19 @@ cdef class Circle(Shape):
 
 
 cdef class Segment(Shape):
-    '''
-    A line segment shape between two points
+    '''A line with round ends. Use it for floors and walls. Lines don't bump
+    into other lines, unless you call
+    `enable_segment_to_segment_collisions`.
 
-    This shape can be attached to moving bodies, but don't currently generate
-    collisions with other line segments. Can be beveled in order to give it a
-    thickness.
+    Args:
+        body (Body): the body that it belongs to. For a floor, use
+            `space.static_body`.
+        a (Vec2d or tuple): where it starts, seen from the middle of the
+            body.
+        b (Vec2d or tuple): where it ends.
+        radius (number): half of how thick it is. Fast things can go
+            through a thin floor, so make it thick.
     '''
-
-    
 
     def __init__(self, Body body, a, b, cpFloat radius):
         Shape.__init__(self)
@@ -287,37 +312,35 @@ cdef class Segment(Shape):
 
     @property
     def a(self):
-        '''
-        The first of the two endpoints for this segment
-        '''
+        '''Vec2d: where the line starts, seen from the middle of the body.'''
         return Vec2d(self._segment_shape.a.x, self._segment_shape.a.y)
 
     @a.setter
     def a(self, a):
-        self._segment_shape.a = cpv(a[0], a[1])
+        cpSegmentShapeSetEndpoints(
+            self._shape, cpv(a[0], a[1]), self._segment_shape.b)
+        self._reindex()
 
     @property
     def b(self):
-        '''
-        The second of the two endpoints for this segment
-        '''
+        '''Vec2d: where the line ends, seen from the middle of the body.'''
         return Vec2d(self._segment_shape.b.x, self._segment_shape.b.y)
 
     @b.setter
-    def b(self, a):
-        self._segment_shape.b = cpv(a[0], a[1])
+    def b(self, b):
+        cpSegmentShapeSetEndpoints(
+            self._shape, self._segment_shape.a, cpv(b[0], b[1]))
+        self._reindex()
 
     @property
     def radius(self):
-        # TODO
-        '''
-        The thickness of the segment
-        '''
+        '''number: half of how thick the line is.'''
         return self._segment_shape.r
 
     @radius.setter
     def radius(self, r):
         self._segment_shape.r = r
+        self._reindex()
 
 # FIXME: This class is absent in Pymunk API,
 #        so it should be marked as depricated
@@ -328,6 +351,14 @@ cdef class Segment(Shape):
 #   compatibility with pymunk. -Kovak
 
 cdef class BoxShape(Poly):
+    '''A box, with the middle of the body in its middle.
+
+    Args:
+        body (Body): the body that it belongs to.
+        width (number): from left to right.
+        height (number): from bottom to top.
+        offset (tuple): how far its middle is from the middle of the body.
+    '''
 
     def __init__(self, Body body, width, height, offset=(0,0)):
         cdef float x = width  * 0.5
@@ -338,23 +369,51 @@ cdef class BoxShape(Poly):
 
     @property
     def width(self):
+        '''number: from left to right. It must be more than 0.'''
         return self.width
 
     @width.setter
     def width(self, width):
-        self.width = width
+        self._set_size(width, self.height)
 
     @property
     def height(self):
+        '''number: from bottom to top. It must be more than 0.'''
         return self.height
 
     @height.setter
     def height(self, height):
+        self._set_size(self.width, height)
+
+    cdef int _set_size(self, width, height) except -1:
+        cdef double x = check_positive('width', width) * 0.5
+        cdef double y = check_positive('height', height) * 0.5
+        self._vertices[0] = cpv(-x, -y)
+        self._vertices[1] = cpv(-x, y)
+        self._vertices[2] = cpv(x, y)
+        self._vertices[3] = cpv(x, -y)
+        cpPolyShapeSetVerts(self._shape, 4, self._vertices, self._offset)
+        self.width = width
         self.height = height
+        self._reindex()
+        return 0
 
 
 cdef class Poly(Shape):
+    '''A shape with corners. It can't have a dent: a triangle works, and a
+    star doesn't. For a star, put several polygons on the same body.
 
+    .. code-block:: python
+
+        triangle = Poly(body, [(-20, -10), (0, 25), (20, -10)])
+
+    Args:
+        body (Body): the body that it belongs to.
+        vertices (list): its corners, seen from the middle of the body.
+        offset (tuple): how far to move all corners.
+        auto_order_vertices (bool): turn the order of the corners around if
+            it is wrong.
+    '''
 
     def __init__(self, Body body, vertices, offset=(0, 0), auto_order_vertices=True):
         Shape.__init__(self)
@@ -375,6 +434,11 @@ cdef class Poly(Shape):
         self._vertices = <cpVect *>malloc(sizeof(cpVect) * self._vertices_count)
         for i, vertex in i_vs:
             self._vertices[i] = cpv(vertex[0], vertex[1])
+
+        if not cpPolyValidate(self._vertices, self._vertices_count):
+            raise ValueError(
+                'The polygon has a dent, or its vertices are in the wrong order. '
+                'Use several polygons without dents on the same body instead')
 
         self._shape = cpPolyShapeNew(body._body, len(vertices), self._vertices,
                 self._offset)
@@ -402,19 +466,34 @@ cdef class Poly(Shape):
 
     @staticmethod
     def create_box(body, size=(10, 10), offset=(0, 0)):
+        '''Make a box as a `Poly`. `BoxShape` does the same, and you can
+        change its size later.
+
+        Args:
+            body (Body): the body that it belongs to.
+            size (tuple): width and height.
+            offset (tuple): how far its middle is from the middle of the
+                body.
+
+        Returns:
+            Poly: the box.
+        '''
         x, y = size[0] * .5, size[1] * .5
         vs = [(-x, -y), (-x, y), (x, y), (x, -y)]
         return Poly(body, vs, offset)
 
     @property
     def offset(self):
+        '''Vec2d: how far all corners are moved from the middle of the body.'''
         return Vec2d(self._offset.x, self._offset.y)
 
     def get_vertices(self): 
-        """Get the vertices in world coordinates for the polygon
-        
-        :return: [`Vec2d`] in world coords
-        """
+        '''Get the corners where they are in the world now, for example to
+        draw them.
+
+        Returns:
+            list: the corners, as `Vec2d` objects.
+        '''
         cdef int i
         cdef list points = []
         cdef object points_a = points.append
@@ -434,10 +513,12 @@ cdef class Poly(Shape):
         return points
 
     def get_local_vertices(self): 
-        """Get the vertices in local coordinates for the polygon
-        
-        :return: [`Vec2d`] in local coords
-        """
+        '''Get the corners seen from the middle of the body, without the
+        `offset`.
+
+        Returns:
+            list: the corners, as `Vec2d` objects.
+        '''
         cdef int i
         cdef list points = []
         cdef object points_a = points.append
@@ -451,6 +532,13 @@ cdef class Poly(Shape):
 
 
 cdef class SegmentQueryInfo:
+    '''Where a line hits a shape. You get one from `Shape.segment_query`.
+
+    To find the point, go along the line: `start + (end - start) * info.t`,
+    with `start` and `end` as `Vec2d` objects.'''
+
+    cdef object _shape, _start, _end, _t, _n
+
     def __cinit__(self, shape, start, end, t, n):
         self._shape = shape
         self._t = t
@@ -464,14 +552,19 @@ cdef class SegmentQueryInfo:
 
     @property
     def shape(self):
+        '''Shape: the shape that was hit.'''
         return self._shape
 
     @property
     def t(self):
+        '''number: how far along the line the hit is, from 0 at its start to 1
+        at its end.'''
         return self._t
 
     @property
     def n(self):
+        '''Vec2d: the direction in which the surface points there, with a
+        length of 1.'''
         return self._n
 
     #def get_hit_point(self):
