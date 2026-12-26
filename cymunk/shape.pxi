@@ -75,60 +75,71 @@ cdef class Shape:
         if self.automanaged:
             cpShapeFree(self._shape)
 
-    property sensor:
+    @property
+    def sensor(self):
         '''
         A boolean value if this shape is a sensor or not. Sensors only call
         collision callbacks, and never generate real collisions.
         '''
-        def __get__(self):
-            return self._shape.sensor
-        def __set__(self, is_sensor):
-            self._shape.sensor = is_sensor
+        return self._shape.sensor
 
-    property collision_type:
+    @sensor.setter
+    def sensor(self, is_sensor):
+        self._shape.sensor = is_sensor
+
+    @property
+    def collision_type(self):
         '''
         User defined collision type for the shape. See add_collisionpair_func
         function for more information on when to use this property
         '''
-        def __get__(self):
-            return self._shape.collision_type
-        def __set__(self, t):
-            self._shape.collision_type = t
+        return self._shape.collision_type
 
-    property group:
+    @collision_type.setter
+    def collision_type(self, t):
+        self._shape.collision_type = t
+
+    @property
+    def group(self):
         '''
         Shapes in the same non-zero group do not generate collisions. Useful
         when creating an object out of many shapes that you don't want to self
         collide. Defaults to 0
         '''
-        def __get__(self):
-            return self._shape.group
-        def __set__(self, group):
-            self._shape.group = group
+        return self._shape.group
 
-    property layers:
+    @group.setter
+    def group(self, group):
+        self._shape.group = group
+
+    @property
+    def layers(self):
         '''
         Shapes only collide if they are in the same bit-planes.
         i.e. (a.layers & b.layers) != 0.
         By default, a shape occupies all 32 bit-planes, i.e. layers == -1
         '''
-        def __get__(self):
-            return self._shape.layers
-        def __set__(self, layers):
-            self._shape.layers = layers % 4294967296
+        return self._shape.layers
 
-    property elasticity:
+    @layers.setter
+    def layers(self, layers):
+        self._shape.layers = layers % 4294967296
+
+    @property
+    def elasticity(self):
         '''
         Elasticity of the shape. A value of 0.0 gives no bounce, while a value
         of 1.0 will give a 'perfect' bounce. However due to inaccuracies in the
         simulation using 1.0 or greater is not recommended.
         '''
-        def __get__(self):
-            return self._shape.e
-        def __set__(self, e):
-            self._shape.e = e
+        return self._shape.e
 
-    property friction:
+    @elasticity.setter
+    def elasticity(self, e):
+        self._shape.e = e
+
+    @property
+    def friction(self):
         '''
         Friction coefficient. pymunk uses the Coulomb friction model, a value of
         0.0 is frictionless.
@@ -157,32 +168,35 @@ cdef class Shape:
         Wood            Wood    0.4
         ==============  ======  ========
         '''
-        def __get__(self):
-            return self._shape.u
-        def __set__(self, u):
-            self._shape.u = u
+        return self._shape.u
 
-    property surface_velocity:
+    @friction.setter
+    def friction(self, u):
+        self._shape.u = u
+
+    @property
+    def surface_velocity(self):
         '''
         The surface velocity of the object. Useful for creating conveyor belts
         or players that move around. This value is only used when calculating
         friction, not resolving the collision.
         '''
-        def __get__(self):
-            return (self._shape.surface_v.x, self._shape.surface_v.y)
-        def __set__(self, surf):
-            self._shape.surface_v = cpv(surf[0], surf[1])
+        return (self._shape.surface_v.x, self._shape.surface_v.y)
 
-    property body:
+    @surface_velocity.setter
+    def surface_velocity(self, surf):
+        self._shape.surface_v = cpv(surf[0], surf[1])
+
+    @property
+    def body(self):
         '''
         The body this shape is attached to
         '''
-        def __get__(self):
-            return self._body
+        return self._body
 
-    property _hashid_private:
-        def __get__(self):
-            return self._shape.hashid_private
+    @property
+    def _hashid_private(self):
+        return self._shape.hashid_private
 
     def cache_bb(self):
         '''
@@ -233,15 +247,17 @@ cdef class Circle(Shape):
         '''
         cpCircleShapeSetOffset(self._shape, cpv(o.x, o.y))
 
-    property offset:
-        def __get__(self):
-            return Vec2d(self.offset.x, self.offset.y)
+    @property
+    def offset(self):
+        return Vec2d(self.offset.x, self.offset.y)
 
-    property radius:
-        def __get__(self):
-            return self.radius
-        def __set__(self, radius):
-            self.radius = radius
+    @property
+    def radius(self):
+        return self.radius
+
+    @radius.setter
+    def radius(self, radius):
+        self.radius = radius
 
     def _get_radius(self):
         return self.radius
@@ -269,33 +285,39 @@ cdef class Segment(Shape):
         self._shape = cpSegmentShapeNew(body._body, cpv(a[0], a[1]), cpv(b[0], b[1]), radius)
         self._segment_shape = <cpSegmentShape *>self._shape
 
-    property a:
+    @property
+    def a(self):
         '''
         The first of the two endpoints for this segment
         '''
-        def __get__(self):
-            return Vec2d(self._segment_shape.a.x, self._segment_shape.a.y)
-        def __set__(self, a):
-            self._segment_shape.a = cpv(a[0], a[1])
+        return Vec2d(self._segment_shape.a.x, self._segment_shape.a.y)
 
-    property b:
+    @a.setter
+    def a(self, a):
+        self._segment_shape.a = cpv(a[0], a[1])
+
+    @property
+    def b(self):
         '''
         The second of the two endpoints for this segment
         '''
-        def __get__(self):
-            return Vec2d(self._segment_shape.b.x, self._segment_shape.b.y)
-        def __set__(self, a):
-            self._segment_shape.b = cpv(a[0], a[1])
+        return Vec2d(self._segment_shape.b.x, self._segment_shape.b.y)
 
-    property radius:
+    @b.setter
+    def b(self, a):
+        self._segment_shape.b = cpv(a[0], a[1])
+
+    @property
+    def radius(self):
         # TODO
         '''
         The thickness of the segment
         '''
-        def __get__(self):
-            return self._segment_shape.r
-        def __set__(self, r):
-            self._segment_shape.r = r
+        return self._segment_shape.r
+
+    @radius.setter
+    def radius(self, r):
+        self._segment_shape.r = r
 
 # FIXME: This class is absent in Pymunk API,
 #        so it should be marked as depricated
@@ -314,18 +336,21 @@ cdef class BoxShape(Poly):
         self.width = width
         self.height = height
 
-    property width:
+    @property
+    def width(self):
+        return self.width
 
-        def __get__(self):
-            return self.width
-        def __set__(self, width):
-            self.width = width
+    @width.setter
+    def width(self, width):
+        self.width = width
 
-    property height:
-        def __get__(self):
-            return self.height
-        def __set__(self, height):
-            self.height = height
+    @property
+    def height(self):
+        return self.height
+
+    @height.setter
+    def height(self, height):
+        self.height = height
 
 
 cdef class Poly(Shape):
@@ -381,9 +406,9 @@ cdef class Poly(Shape):
         vs = [(-x, -y), (-x, y), (x, y), (x, -y)]
         return Poly(body, vs, offset)
 
-    property offset:
-        def __get__(self):
-            return Vec2d(self._offset.x, self._offset.y)
+    @property
+    def offset(self):
+        return Vec2d(self._offset.x, self._offset.y)
 
     def get_vertices(self): 
         """Get the vertices in world coordinates for the polygon
@@ -437,17 +462,17 @@ cdef class SegmentQueryInfo:
         return 'SegmentQueryInfo(%r, %r, %r, %r, %r)' % (
             self.shape, self._start, self._end, self.t, self.n)
 
-    property shape:
-        def __get__(self):
-            return self._shape
+    @property
+    def shape(self):
+        return self._shape
 
-    property t:
-        def __get__(self):
-            return self._t
+    @property
+    def t(self):
+        return self._t
 
-    property n:
-        def __get__(self):
-            return self._n
+    @property
+    def n(self):
+        return self._n
 
     #def get_hit_point(self):
     #    return Vec2d(self._start).interpolate_to(self._end, self.t)

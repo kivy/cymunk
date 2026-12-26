@@ -47,63 +47,74 @@ cdef class Constraint:
         if self.automanaged:
             cpConstraintFree(self._constraint)
 
-    property max_force:
+    @property
+    def max_force(self):
         """The maximum force that the constraint can use to act on the two 
         bodies. Defaults to infinity"""
-        def __get__(self):
-            return self._constraint.maxForce
-        def __set__(self, f):
-            self._constraint.maxForce = f
+        return self._constraint.maxForce
+
+    @max_force.setter
+    def max_force(self, f):
+        self._constraint.maxForce = f
     
-    property error_bias:
+    @property
+    def error_bias(self):
         """The rate at which joint error is corrected.
 
         Defaults to pow(1.0 - 0.1, 60.0) meaning that it will correct 10% of 
         the error every 1/60th of a second."""
-        
-        def __get__(self):
-            return self._constraint.errorBias
-        def __set__(self, error_bias):
-            self._constraint.errorBias = error_bias
+        return self._constraint.errorBias
+
+    @error_bias.setter
+    def error_bias(self, error_bias):
+        self._constraint.errorBias = error_bias
             
-    property max_bias:
+    @property
+    def max_bias(self):
         """The maximum rate at which joint error is corrected. Defaults 
             to infinity"""
+        return self._constraint.maxBias
+
+    @max_bias.setter
+    def max_bias(self, max_bias):
+        self._constraint.maxBias = max_bias
             
-        def __get__(self):
-            return self._constraint.maxBias
-        def __set__(self, max_bias):
-            self._constraint.maxBias = max_bias
-            
-    property impulse:
+    @property
+    def impulse(self):
         """Get the last impulse applied by this constraint."""
+        cdef float _res
+        _res = cpConstraintGetImpulse(self._constraint)
+        return _res
         
-        def __get__(self):
-            cdef float _res
-            _res = cpConstraintGetImpulse(self._constraint)
-            return _res
-        
-    property a:
+    @property
+    def a(self):
         """The first of the two bodies constrained"""
-        
-        def __get__(self):
-            return self._a
+        return self._a
 
-    property b:
+    @property
+    def b(self):
         """The second of the two bodies constrained"""
-        
-        def __get__(self):
-            return self._b
+        return self._b
 
-    property pre_solve:
-        def __set__(self, func):
-            self._set_py_presolve_handler(func)
-            self._constraint.preSolve = _call_constraint_presolve_func
+    @property
+    def pre_solve(self):
+        "The callback(joint, space) that runs before solving this joint, or None"
+        return self._handlers.get('pre_solve')
 
-    property post_solve:
-        def __set__(self, func):
-            self._set_py_postsolve_handler(func)
-            self._constraint.postSolve = _call_constraint_postsolve_func
+    @pre_solve.setter
+    def pre_solve(self, func):
+        self._set_py_presolve_handler(func)
+        self._constraint.preSolve = _call_constraint_presolve_func
+
+    @property
+    def post_solve(self):
+        "The callback(joint, space) that runs after solving this joint, or None"
+        return self._handlers.get('post_solve')
+
+    @post_solve.setter
+    def post_solve(self, func):
+        self._set_py_postsolve_handler(func)
+        self._constraint.postSolve = _call_constraint_postsolve_func
 
     def activate_bodies(self):
         """Activate the bodies this constraint is attached to"""
@@ -129,23 +140,29 @@ cdef class GrooveJoint(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._groovejoint = <cpGrooveJoint *>self._constraint
 
-    property groove_a:
-        def __get__(self):
-            return self._groovejoint.grv_a
-        def __set__(self, tuple new_groove_a):
-            self._groovejoint.grv_a = cpv(new_groove_a[0], new_groove_a[1])
+    @property
+    def groove_a(self):
+        return self._groovejoint.grv_a
 
-    property groove_b:
-        def __get__(self):
-            return self._groovejoint.grv_b
-        def __set__(self, tuple new_groove_b):
-            self._groovejoint.grv_b = cpv(new_groove_b[0], new_groove_b[1])
+    @groove_a.setter
+    def groove_a(self, tuple new_groove_a):
+        self._groovejoint.grv_a = cpv(new_groove_a[0], new_groove_a[1])
 
-    property anchor2:
-        def __get__(self):
-            return self._groovejoint.anchr2
-        def __set__(self, tuple new_anchor):
-            self._groovejoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
+    @property
+    def groove_b(self):
+        return self._groovejoint.grv_b
+
+    @groove_b.setter
+    def groove_b(self, tuple new_groove_b):
+        self._groovejoint.grv_b = cpv(new_groove_b[0], new_groove_b[1])
+
+    @property
+    def anchor2(self):
+        return self._groovejoint.anchr2
+
+    @anchor2.setter
+    def anchor2(self, tuple new_anchor):
+        self._groovejoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
 
 
 cdef class PinJoint(Constraint):
@@ -157,17 +174,21 @@ cdef class PinJoint(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._pinjoint = <cpPinJoint *>self._constraint
 
-    property anchor1:
-        def __get__(self):
-            return self._pinjoint.anchr1
-        def __set__(self, tuple new_anchor):
-            self._pinjoint.anchr1 = cpv(new_anchor[0], new_anchor[1])
+    @property
+    def anchor1(self):
+        return self._pinjoint.anchr1
 
-    property anchor2:
-        def __get__(self):
-            return self._pinjoint.anchr2
-        def __set__(self, tuple new_anchor):
-            self._pinjoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
+    @anchor1.setter
+    def anchor1(self, tuple new_anchor):
+        self._pinjoint.anchr1 = cpv(new_anchor[0], new_anchor[1])
+
+    @property
+    def anchor2(self):
+        return self._pinjoint.anchr2
+
+    @anchor2.setter
+    def anchor2(self, tuple new_anchor):
+        self._pinjoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
 
 
 cdef class DampedSpring(Constraint):
@@ -181,35 +202,45 @@ cdef class DampedSpring(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._dampedspring = <cpDampedSpring *>self._constraint
 
-    property anchor1:
-        def __get__(self):
-            return self._dampedspring.anchr1
-        def __set__(self, tuple new_anchor):
-            self._dampedspring.anchr1 = cpv(new_anchor[0], new_anchor[1])
+    @property
+    def anchor1(self):
+        return self._dampedspring.anchr1
 
-    property anchor2:
-        def __get__(self):
-            return self._dampedspring.anchr2
-        def __set__(self, tuple new_anchor):
-            self._dampedspring.anchr2 = cpv(new_anchor[0], new_anchor[1])
+    @anchor1.setter
+    def anchor1(self, tuple new_anchor):
+        self._dampedspring.anchr1 = cpv(new_anchor[0], new_anchor[1])
 
-    property rest_length:
-        def __get__(self):
-            return self._dampedspring.restLength
-        def __set__(self, float new_rest_length):
-            self._dampedspring.restLength = new_rest_length
+    @property
+    def anchor2(self):
+        return self._dampedspring.anchr2
 
-    property stiffness:
-        def __get__(self):
-            return self._dampedspring.stiffness
-        def __set__(self, float new_stiffness):
-            self._dampedspring.stiffness = new_stiffness
+    @anchor2.setter
+    def anchor2(self, tuple new_anchor):
+        self._dampedspring.anchr2 = cpv(new_anchor[0], new_anchor[1])
 
-    property damping:
-        def __get__(self):
-            return self._dampedspring.damping
-        def __set__(self, float new_damping):
-            self._dampedspring.damping = new_damping
+    @property
+    def rest_length(self):
+        return self._dampedspring.restLength
+
+    @rest_length.setter
+    def rest_length(self, float new_rest_length):
+        self._dampedspring.restLength = new_rest_length
+
+    @property
+    def stiffness(self):
+        return self._dampedspring.stiffness
+
+    @stiffness.setter
+    def stiffness(self, float new_stiffness):
+        self._dampedspring.stiffness = new_stiffness
+
+    @property
+    def damping(self):
+        return self._dampedspring.damping
+
+    @damping.setter
+    def damping(self, float new_damping):
+        self._dampedspring.damping = new_damping
 
 cdef class DampedRotarySpring(Constraint):
 
@@ -222,23 +253,29 @@ cdef class DampedRotarySpring(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._dampedspring = <cpDampedRotarySpring *>self._constraint
 
-    property rest_angle:
-        def __get__(self):
-            return self._dampedspring.restAngle
-        def __set__(self, float new_rest_angle):
-            self._dampedspring.restAngle = new_rest_angle
+    @property
+    def rest_angle(self):
+        return self._dampedspring.restAngle
 
-    property stiffness:
-        def __get__(self):
-            return self._dampedspring.stiffness
-        def __set__(self, float new_stiffness):
-            self._dampedspring.stiffness = new_stiffness
+    @rest_angle.setter
+    def rest_angle(self, float new_rest_angle):
+        self._dampedspring.restAngle = new_rest_angle
 
-    property damping:
-        def __get__(self):
-            return self._dampedspring.damping
-        def __set__(self, float new_damping):
-            self._dampedspring.damping = new_damping
+    @property
+    def stiffness(self):
+        return self._dampedspring.stiffness
+
+    @stiffness.setter
+    def stiffness(self, float new_stiffness):
+        self._dampedspring.stiffness = new_stiffness
+
+    @property
+    def damping(self):
+        return self._dampedspring.damping
+
+    @damping.setter
+    def damping(self, float new_damping):
+        self._dampedspring.damping = new_damping
 
 
 cdef class RotaryLimitJoint(Constraint):
@@ -249,17 +286,21 @@ cdef class RotaryLimitJoint(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._rotaryLimitJoint = <cpRotaryLimitJoint *>self._constraint
 
-    property min:
-        def __get__(self):
-            return self._rotaryLimitJoint.min
-        def __set__(self, float new_min):
-            self._rotaryLimitJoint.min = new_min
+    @property
+    def min(self):
+        return self._rotaryLimitJoint.min
 
-    property max:
-        def __get__(self):
-            return self._rotaryLimitJoint.max
-        def __set__(self, float new_max):
-            self._rotaryLimitJoint.max = new_max
+    @min.setter
+    def min(self, float new_min):
+        self._rotaryLimitJoint.min = new_min
+
+    @property
+    def max(self):
+        return self._rotaryLimitJoint.max
+
+    @max.setter
+    def max(self, float new_max):
+        self._rotaryLimitJoint.max = new_max
 
 
 cdef class SlideJoint(Constraint):
@@ -272,29 +313,37 @@ cdef class SlideJoint(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._slidejoint = <cpSlideJoint *>self._constraint
 
-    property anchor1:
-        def __get__(self):
-            return self._slidejoint.anchr1
-        def __set__(self, tuple new_anchor):
-            self._slidejoint.anchr1 = cpv(new_anchor[0], new_anchor[1])
+    @property
+    def anchor1(self):
+        return self._slidejoint.anchr1
 
-    property anchor2:
-        def __get__(self):
-            return self._slidejoint.anchr2
-        def __set__(self, tuple new_anchor):
-            self._slidejoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
+    @anchor1.setter
+    def anchor1(self, tuple new_anchor):
+        self._slidejoint.anchr1 = cpv(new_anchor[0], new_anchor[1])
 
-    property min:
-        def __get__(self):
-            return self._slidejoint.min
-        def __set__(self, float new_min):
-            self._slidejoint.min = new_min
+    @property
+    def anchor2(self):
+        return self._slidejoint.anchr2
 
-    property max:
-        def __get__(self):
-            return self._slidejoint.max
-        def __set__(self, float new_max):
-            self._slidejoint.max = new_max
+    @anchor2.setter
+    def anchor2(self, tuple new_anchor):
+        self._slidejoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
+
+    @property
+    def min(self):
+        return self._slidejoint.min
+
+    @min.setter
+    def min(self, float new_min):
+        self._slidejoint.min = new_min
+
+    @property
+    def max(self):
+        return self._slidejoint.max
+
+    @max.setter
+    def max(self, float new_max):
+        self._slidejoint.max = new_max
 
 
 cdef class PivotJoint(Constraint):
@@ -351,17 +400,21 @@ cdef class PivotJoint(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._pivotjoint = <cpPivotJoint *>self._constraint
     
-    property anchor1:
-        def __get__(self):
-            return self._pivotjoint.anchr1
-        def __set__(self, tuple new_anchor):
-            self._pivotjoint.anchr1 = cpv(new_anchor[0], new_anchor[1])
+    @property
+    def anchor1(self):
+        return self._pivotjoint.anchr1
 
-    property anchor2:
-        def __get__(self):
-            return self._pivotjoint.anchr2
-        def __set__(self, tuple new_anchor):
-            self._pivotjoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
+    @anchor1.setter
+    def anchor1(self, tuple new_anchor):
+        self._pivotjoint.anchr1 = cpv(new_anchor[0], new_anchor[1])
+
+    @property
+    def anchor2(self):
+        return self._pivotjoint.anchr2
+
+    @anchor2.setter
+    def anchor2(self, tuple new_anchor):
+        self._pivotjoint.anchr2 = cpv(new_anchor[0], new_anchor[1])
 
 
 cdef class GearJoint(Constraint):
@@ -372,14 +425,18 @@ cdef class GearJoint(Constraint):
         self._constraint.data = <cpDataPointer><void *>self
         self._gearjoint = <cpGearJoint *>self._constraint
 
-    property phase:
-        def __get__(self):
-            return self._gearjoint.phase
-        def __set__(self, float value):
-            self._gearjoint.phase = value
+    @property
+    def phase(self):
+        return self._gearjoint.phase
 
-    property ratio:
-        def __get__(self):
-            return self._gearjoint.ratio
-        def __set__(self, float value):
-            self._gearjoint.ratio = value
+    @phase.setter
+    def phase(self, float value):
+        self._gearjoint.phase = value
+
+    @property
+    def ratio(self):
+        return self._gearjoint.ratio
+
+    @ratio.setter
+    def ratio(self, float value):
+        self._gearjoint.ratio = value

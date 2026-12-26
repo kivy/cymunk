@@ -76,26 +76,30 @@ def is_clockwise(points):
 cdef class Vec2d:
 
     def __cinit__(self, x, y=None):
-        if y == None:
+        if y is None:
             self.v = cpv(x[0], x[1])
         else:
             self.v = cpv(x, y)
 
-    property x:
-        def __get__(self):
-            return self.v.x
-        def __set__(self, value):
-            self.v.x = value
+    @property
+    def x(self):
+        return self.v.x
 
-    property v:
-        def __get__(self):
-            return self.v
+    @x.setter
+    def x(self, value):
+        self.v.x = value
 
-    property y:
-        def __get__(self):
-            return self.v.y
-        def __set__(self, value):
-            self.v.y = value
+    @property
+    def v(self):
+        return self.v
+
+    @property
+    def y(self):
+        return self.v.y
+
+    @y.setter
+    def y(self, value):
+        self.v.y = value
 
     def __getitem__(self, index):
         if index == 0:
@@ -119,15 +123,13 @@ cdef class Vec2d:
         return '<cymunk.Vec2d x=%f y=%f>' % (self.v.x, self.v.y)
 
     # Comparison
-    def __richcmp__(self, other, int op):
-        if op != 2 and op != 3:
-            raise NotImplementedError()
-        val = False
+    def __eq__(self, other):
         if hasattr(other, "__getitem__") and len(other) == 2:
-            val = self.x == other[0] and self.y == other[1]
-        if op == 3:
-            return not val
-        return val
+            return self.x == other[0] and self.y == other[1]
+        return False
+
+    def __ne__(self, other):
+        return not self == other
 
     def __bool__(self):
         return self.x != 0.0 or self.y != 0.0
@@ -169,10 +171,10 @@ cdef class Vec2d:
 
     # Addition
     def __add__(self, other):
-        if isinstance(self, Vec2d):
-            return self._o2(other, operator.add)
-        else:
-            return other._r_o2(self, operator.add)
+        return self._o2(other, operator.add)
+
+    def __radd__(self, other):
+        return self._r_o2(other, operator.add)
 
     def __iadd__(self, other):
         if isinstance(other, Vec2d):
@@ -188,10 +190,10 @@ cdef class Vec2d:
 
     # Subtraction
     def __sub__(self, other):
-        if isinstance(self, Vec2d):
-            return self._o2(other, operator.sub)
-        else:
-            return other._r_o2(self, operator.sub)
+        return self._o2(other, operator.sub)
+
+    def __rsub__(self, other):
+        return self._r_o2(other, operator.sub)
 
     def __isub__(self, other):
         if isinstance(other, Vec2d):
@@ -207,10 +209,10 @@ cdef class Vec2d:
 
     # Multiplication
     def __mul__(self, other):
-        if isinstance(self, Vec2d):
-            return self._o2(other, operator.mul)
-        else:
-            return other._r_o2(self, operator.mul)
+        return self._o2(other, operator.mul)
+
+    def __rmul__(self, other):
+        return self._r_o2(other, operator.mul)
 
     def __imul__(self, other):
         if isinstance(other, Vec2d):
@@ -226,29 +228,29 @@ cdef class Vec2d:
 
     # Division
     def __floordiv__(self, other):
-        if isinstance(self, Vec2d):
-            return self._o2(other, operator.floordiv)
-        else:
-            return other._r_o2(self, operator.floordiv)
+        return self._o2(other, operator.floordiv)
+
+    def __rfloordiv__(self, other):
+        return self._r_o2(other, operator.floordiv)
 
     def __ifloordiv__(self, other):
         return self._io(other, operator.floordiv)
 
     def __truediv__(self, other):
-        if isinstance(self, Vec2d):
-            return self._o2(other, operator.truediv)
-        else:
-            return other._r_o2(self, operator.truediv)
+        return self._o2(other, operator.truediv)
+
+    def __rtruediv__(self, other):
+        return self._r_o2(other, operator.truediv)
 
     def __itruediv__(self, other):
         return self._io(other, operator.truediv)
 
     # Modulo
     def __mod__(self, other):
-        if isinstance(self, Vec2d):
-            return self._o2(other, operator.mod)
-        else:
-            return other._r_o2(self, operator.mod)
+        return self._o2(other, operator.mod)
+
+    def __rmod__(self, other):
+        return self._r_o2(other, operator.mod)
         
     def __imod__(self, other):
         return self._io(other, operator.mod)
@@ -288,12 +290,17 @@ cdef class Vec2d:
         :return: The length
         """
         return math.sqrt(self.x**2 + self.y**2)
-    def __setlength(self, value):
+
+    @property
+    def length(self):
+        """Gets or sets the magnitude of the vector"""
+        return self.get_length()
+
+    @length.setter
+    def length(self, value):
         length = self.get_length()
         self.x *= value/length
         self.y *= value/length
-    length = property(get_length, __setlength,
-        doc = """Gets or sets the magnitude of the vector""")
 
     def rotate(self, angle_radians):
         """Rotate the vector by angle_radians radians."""
@@ -336,19 +343,29 @@ cdef class Vec2d:
         if (self.get_length_sqrd() == 0):
             return 0
         return math.atan2(self.y, self.x)
-    def __setangle(self, angle):
+
+    @property
+    def angle(self):
+        """Gets or sets the angle (in radians) of a vector"""
+        return self.get_angle()
+
+    @angle.setter
+    def angle(self, angle):
         self.x = self.length
         self.y = 0
         self.rotate(angle)
-    angle = property(get_angle, __setangle,
-        doc="""Gets or sets the angle (in radians) of a vector""")
 
     def get_angle_degrees(self):
         return math.degrees(self.get_angle())
-    def __set_angle_degrees(self, angle_degrees):
-        self.__setangle(math.radians(angle_degrees))
-    angle_degrees = property(get_angle_degrees, __set_angle_degrees,
-        doc="""Gets or sets the angle (in degrees) of a vector""")
+
+    @property
+    def angle_degrees(self):
+        """Gets or sets the angle (in degrees) of a vector"""
+        return self.get_angle_degrees()
+
+    @angle_degrees.setter
+    def angle_degrees(self, angle_degrees):
+        self.angle = math.radians(angle_degrees)
 
     def get_angle_between(self, other):
         """Get the angle between the vector and the other in radians
@@ -475,26 +492,26 @@ cdef class Contact:
         return 'Contact(%r, %r, %r)' % (
             self.position, self.normal, self.distance)
 
-    property position:
+    @property
+    def position(self):
         '''
         Contact position
         '''
-        def __get__(self):
-            return self._point
+        return self._point
 
-    property normal:
+    @property
+    def normal(self):
         '''
         Contact normal
         '''
-        def __get__(self):
-            return self._normal
+        return self._normal
 
-    property distance:
+    @property
+    def distance(self):
         '''
         Contact distance
         '''
-        def __get__(self):
-            return self._dist
+        return self._dist
 
 
 cdef class BB:
@@ -527,25 +544,25 @@ cdef class BB:
     #def expand(self, v):
     #    return BB(cpBBExpand(self._bb, cpv(v.x, v.y)))
 
-    property _bb:
-        def __get__(self):
-            return self._bb
+    @property
+    def _bb(self):
+        return self._bb
 
-    property l:
-        def __get__(self):
-            return self._bb.l
+    @property
+    def l(self):
+        return self._bb.l
 
-    property b:
-        def __get__(self):
-            return self._bb.b
+    @property
+    def b(self):
+        return self._bb.b
 
-    property r:
-        def __get__(self):
-            return self._bb.r
+    @property
+    def r(self):
+        return self._bb.r
 
-    property t:
-        def __get__(self):
-            return self._bb.t
+    @property
+    def t(self):
+        return self._bb.t
 
     #def clamp_vect(self, v):
     #    return cpBBClampVect(self._bb, cpv(v.x, v.y))
@@ -576,78 +593,82 @@ cdef class Arbiter:
         self._space = space
         self._contacts = None
 
-    property contacts:
+    @property
+    def contacts(self):
         '''
         Information on the contact points between the objects. Return [`Contact`]
         '''
-        def __get__(self):
-            cdef int i
-            cdef cpContactPointSet point_set
-            cdef cpVect point, normal
-            if self._contacts is None:
-                point_set = cpArbiterGetContactPointSet(self._arbiter)
-                self._contacts = []
-                for i in range(point_set.count):
-                    point = cpArbiterGetPoint(self._arbiter, i)
-                    normal = cpArbiterGetNormal(self._arbiter, i)
-                    self._contacts.append(Contact(
-                        Vec2d(point.x, point.y),
-                        Vec2d(normal.x, normal.y),
-                        cpArbiterGetDepth(self._arbiter, i)))
-            return self._contacts
+        cdef int i
+        cdef cpContactPointSet point_set
+        cdef cpVect point, normal
+        if self._contacts is None:
+            point_set = cpArbiterGetContactPointSet(self._arbiter)
+            self._contacts = []
+            for i in range(point_set.count):
+                point = cpArbiterGetPoint(self._arbiter, i)
+                normal = cpArbiterGetNormal(self._arbiter, i)
+                self._contacts.append(Contact(
+                    Vec2d(point.x, point.y),
+                    Vec2d(normal.x, normal.y),
+                    cpArbiterGetDepth(self._arbiter, i)))
+        return self._contacts
 
-    property shapes:
+    @property
+    def shapes(self):
         '''
         Shapes associated to the contact, in the same order as the collision
         callback
         '''
-        def __get__(self):
-            cdef cpShape* shapeA_p = NULL
-            cdef cpShape* shapeB_p = NULL
-            cpArbiterGetShapes(self._arbiter, &shapeA_p, &shapeB_p)
-            a = self._space._get_shape(shapeA_p)
-            b = self._space._get_shape(shapeB_p)
-            return a, b
+        cdef cpShape* shapeA_p = NULL
+        cdef cpShape* shapeB_p = NULL
+        cpArbiterGetShapes(self._arbiter, &shapeA_p, &shapeB_p)
+        a = self._space._get_shape(shapeA_p)
+        b = self._space._get_shape(shapeB_p)
+        return a, b
 
  
-    property elasticity:
+    @property
+    def elasticity(self):
         '''
         Elasticity
         '''
-        def __get__(self):
-            return self._arbiter.e
-        def __set__(self, value):
-            self._arbiter.e = value
+        return self._arbiter.e
 
-    property friction:
+    @elasticity.setter
+    def elasticity(self, value):
+        self._arbiter.e = value
+
+    @property
+    def friction(self):
         '''
         Friction
         '''
-        def __get__(self):
-            return self._arbiter.u
-        def __set__(self, value):
-            self._arbiter.u = value
+        return self._arbiter.u
 
-    property velocity:
+    @friction.setter
+    def friction(self, value):
+        self._arbiter.u = value
+
+    @property
+    def velocity(self):
         '''
         Velocity
         '''
-        def __get__(self):
-            return self._arbiter.surface_vr
+        return self._arbiter.surface_vr
 
-    property total_impulse:
+    @property
+    def total_impulse(self):
         '''
         Returns the impulse that was applied this step to resolve the collision
         '''
-        def __get__(self):
-            return cpArbiterTotalImpulse(self._arbiter)
+        return cpArbiterTotalImpulse(self._arbiter)
 
-    property total_impulse_with_friction:
+    @property
+    def total_impulse_with_friction(self):
         '''
         Returns the impulse with friction that was applied this step to resolve the collision
         '''
-        def __get__(self):
-            return cpArbiterTotalImpulseWithFriction(self._arbiter)
+        return cpArbiterTotalImpulseWithFriction(self._arbiter)
 
     #property stamp:
     #    '''
@@ -656,21 +677,20 @@ cdef class Arbiter:
     #    def __get__(self):
     #        return self._arbiter.stamp
 
-    property is_first_contact:
+    @property
+    def is_first_contact(self):
         '''
         Returns true if this is the first step that an arbiter existed. You can
         use this from preSolve and postSolve to know if a collision between two
         shapes is new without needing to flag a boolean in your begin callback.
         '''
-        def __get__(self):
-            return cpArbiterIsFirstContact(self._arbiter)
+        return cpArbiterIsFirstContact(self._arbiter)
     
-    property total_ke:
+    @property
+    def total_ke(self):
         """The amount of energy lost in a collision including static, but 
         not dynamic friction.
         
         This property should only be called from a post-solve, post-step"""
-        
-        def __get__(self):
-            return cpArbiterTotalKE(self._arbiter)
+        return cpArbiterTotalKE(self._arbiter)
 

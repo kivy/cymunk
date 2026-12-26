@@ -211,158 +211,176 @@ cdef class Space:
         cpSpaceSetDefaultCollisionHandler(self._space, NULL, NULL, NULL, NULL, NULL)
         cpSpaceFree(self._space)
 
-    property shapes:
+    @property
+    def shapes(self):
         '''
         A list of the shapes added to this space
         '''
-        def __get__(self):
-            return dict(self._shapes)
+        return dict(self._shapes)
 
-    property static_shapes:
+    @property
+    def static_shapes(self):
         '''
         A list of the static shapes added to this space
         '''
-        def __get__(self):
-            return list(self._static_shapes.values())
+        return list(self._static_shapes.values())
 
-    property bodies:
+    @property
+    def bodies(self):
         '''
         A list of the bodies added to this space
         '''
-        def __get__(self):
-            return list(self._bodies)
+        return list(self._bodies)
 
-    property constraints:
+    @property
+    def constraints(self):
         '''
         A list of the constraints added to this space
         '''
-        def __get__(self):
-            return self._constraints
+        return self._constraints
 
-    property static_body:
+    @property
+    def static_body(self):
         '''
         A convenience static body already added to the space
         '''
-        def __get__(self):
-            return self._static_body
+        return self._static_body
 
-    property iterations:
+    @property
+    def iterations(self):
         '''
         Number of iterations to use in the impulse solver to solve contacts.
         '''
-        def __get__(self):
-            return self._space.iterations
-        def __set__(self, int iterations):
-            self._space.iterations = iterations
+        return self._space.iterations
 
-    property gravity:
+    @iterations.setter
+    def iterations(self, int iterations):
+        self._space.iterations = iterations
+
+    @property
+    def gravity(self):
         '''
         Default gravity to supply when integrating rigid body motions.
         '''
-        def __get__(self):
-            gravity = self._space.gravity
-            return Vec2d(gravity.x, gravity.y)
-        def __set__(self, gravity):
-            cdef Vec2d vec
-            if isinstance(gravity, Vec2d):
-                vec = gravity
-                self._space.gravity = vec.v
-            else:
-                self._space.gravity = cpv(gravity[0], gravity[1])
+        gravity = self._space.gravity
+        return Vec2d(gravity.x, gravity.y)
 
-    property damping:
+    @gravity.setter
+    def gravity(self, gravity):
+        cdef Vec2d vec
+        if isinstance(gravity, Vec2d):
+            vec = gravity
+            self._space.gravity = vec.v
+        else:
+            self._space.gravity = cpv(gravity[0], gravity[1])
+
+    @property
+    def damping(self):
         '''
         Damping rate expressed as the fraction of velocity bodies retain each second.
         '''
-        def __get__(self):
-            return self._space.damping
-        def __set__(self, damping):
-            self._space.damping = damping
+        return self._space.damping
 
-    property idle_speed_threshold:
+    @damping.setter
+    def damping(self, damping):
+        self._space.damping = damping
+
+    @property
+    def idle_speed_threshold(self):
         '''
         Speed threshold for a body to be considered idle. The default value of 0
         means to let the space guess a good threshold based on gravity.
         '''
-        def __get__(self):
-            return self._space.idleSpeedThreshold
-        def __set__(self, idle_speed_threshold):
-            self._space.idleSpeedThreshold = idle_speed_threshold
+        return self._space.idleSpeedThreshold
 
-    property sleep_time_threshold:
+    @idle_speed_threshold.setter
+    def idle_speed_threshold(self, idle_speed_threshold):
+        self._space.idleSpeedThreshold = idle_speed_threshold
+
+    @property
+    def sleep_time_threshold(self):
         '''
         Time a group of bodies must remain idle in order to fall asleep.
         '''
-        def __get__(self):
-            return self._space.sleepTimeThreshold
-        def __set__(self, sleep_time_threshold):
-            self._space.sleepTimeThreshold = sleep_time_threshold
+        return self._space.sleepTimeThreshold
 
-    property collision_slop:
+    @sleep_time_threshold.setter
+    def sleep_time_threshold(self, sleep_time_threshold):
+        self._space.sleepTimeThreshold = sleep_time_threshold
+
+    @property
+    def collision_slop(self):
         '''
         Amount of allowed penetration.
         '''
-        def __get__(self):
-            return self._space.collisionSlop
-        def __set__(self, collision_slop):
-            self._space.collisionSlop = collision_slop
+        return self._space.collisionSlop
 
-    property collision_bias:
+    @collision_slop.setter
+    def collision_slop(self, collision_slop):
+        self._space.collisionSlop = collision_slop
+
+    @property
+    def collision_bias(self):
         '''
         Determines how fast overlapping shapes are pushed apart.
         '''
-        def __get__(self):
-            return self._space.collisionBias
-        def __set__(self, collision_bias):
-            self._space.collisionBias = collision_bias
+        return self._space.collisionBias
 
-    property collision_persistence:
+    @collision_bias.setter
+    def collision_bias(self, collision_bias):
+        self._space.collisionBias = collision_bias
+
+    @property
+    def collision_persistence(self):
         '''
         Number of frames that contact information should persist.
         '''
-        def __get__(self):
-            return self._space.collisionPersistence
-        def __set__(self, collision_persistence):
-            self._space.collisionPersistence = collision_persistence
+        return self._space.collisionPersistence
 
-    property enable_contact_graph:
+    @collision_persistence.setter
+    def collision_persistence(self, collision_persistence):
+        self._space.collisionPersistence = collision_persistence
+
+    @property
+    def enable_contact_graph(self):
         '''
         Rebuild the contact graph during each step.
         '''
-        def __get__(self):
-            return self._space.enableContactGraph
-        def __set__(self, enable_contact_graph):
-            self._space.enableContactGraph = enable_contact_graph
+        return self._space.enableContactGraph
+
+    @enable_contact_graph.setter
+    def enable_contact_graph(self, enable_contact_graph):
+        self._space.enableContactGraph = enable_contact_graph
             
-    property contacts:
+    @property
+    def contacts(self):
         '''
         All contacts of the currently active arbiters.
         Mainly useful to draw the contacts.
         '''
-        def __get__(self):
-            if self._space.arbiters_private == NULL:
-                return []
-            cdef list ret = []
-            cdef cpArray *arr = <cpArray *>self._space.arbiters_private
-            cdef unsigned int i, j, n = arr[0].num
-            cdef cpArbiter **data = <cpArbiter**>arr[0].arr
-            cdef cpArbiter *cp_arbiter
-            cdef cpContactPointSet point_set
-            cdef cpVect point, normal
-            for i in range(n):
-                cp_arbiter = data[i]
-                # just to be sure
-                if cp_arbiter == NULL:
-                    continue
-                point_set = cpArbiterGetContactPointSet(cp_arbiter)
-                for j in range(point_set.count):
-                    point = cpArbiterGetPoint(cp_arbiter, j)
-                    normal = cpArbiterGetNormal(cp_arbiter, j)
-                    ret.append(Contact(
-                        Vec2d(point.x, point.y),
-                        Vec2d(normal.x, normal.y),
-                        cpArbiterGetDepth(cp_arbiter, j)))
-            return ret
+        if self._space.arbiters_private == NULL:
+            return []
+        cdef list ret = []
+        cdef cpArray *arr = <cpArray *>self._space.arbiters_private
+        cdef unsigned int i, j, n = arr[0].num
+        cdef cpArbiter **data = <cpArbiter**>arr[0].arr
+        cdef cpArbiter *cp_arbiter
+        cdef cpContactPointSet point_set
+        cdef cpVect point, normal
+        for i in range(n):
+            cp_arbiter = data[i]
+            # just to be sure
+            if cp_arbiter == NULL:
+                continue
+            point_set = cpArbiterGetContactPointSet(cp_arbiter)
+            for j in range(point_set.count):
+                point = cpArbiterGetPoint(cp_arbiter, j)
+                normal = cpArbiterGetNormal(cp_arbiter, j)
+                ret.append(Contact(
+                    Vec2d(point.x, point.y),
+                    Vec2d(normal.x, normal.y),
+                    cpArbiterGetDepth(cp_arbiter, j)))
+        return ret
 
     def add(self, *objs):
         '''
