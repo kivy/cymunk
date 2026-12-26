@@ -1,0 +1,94 @@
+site_name: Cymunk
+site_description: A 2D physics library for Python
+# Link previews need the full address: SITE_URL=https://... mkdocs build
+site_url: !ENV [SITE_URL, '']
+repo_url: https://github.com/kivy/cymunk
+repo_name: kivy/cymunk
+docs_dir: docs
+exclude_docs: |
+  requirements.txt
+  code/
+strict: true
+
+hooks:
+  - .github/scripts/reference.py
+  - .github/scripts/page_words.py
+
+theme:
+  name: material
+  custom_dir: overrides
+  logo: images/icon.png
+  favicon: images/icon.png
+  font: {text: Roboto, code: Roboto Mono}
+  icon: {repo: fontawesome/brands/github}
+  features:
+    - navigation.tabs
+    - navigation.indexes
+    - navigation.footer
+    - navigation.top
+    - content.code.copy
+    - content.tabs.link
+    - search.suggest
+  palette:
+    # Light looks like kivy.org, and dark like kivent.org. See css/theme.css.
+    - media: "(prefers-color-scheme: light)"
+      scheme: kivy
+      toggle: {icon: material/weather-night, name: Dark}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/weather-sunny, name: Light}
+
+extra_css: [css/theme.css]
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true, toc_depth: 3}
+  - pymdownx.details
+  - pymdownx.keys
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets: {base_path: [docs/code, examples/kivy], check_paths: true}
+  - pymdownx.tabbed: {alternate_style: true}
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+validation:
+  links: {not_found: warn, anchors: warn, absolute_links: warn}
+  omitted_files: warn
+
+nav:
+  - Home: index.md
+  - Install: install.md
+  - Tutorial:
+      - tutorial/index.md
+      - 1. Drop a ball: tutorial/first.md
+      - 2. Bouncing balls: tutorial/balls.md
+      - 3. Collect the coins: tutorial/coins.md
+  - Guides:
+      - guides/index.md
+      - The space: guides/space.md
+      - Bodies: guides/bodies.md
+      - Shapes: guides/shapes.md
+      - When things touch: guides/collisions.md
+      - Joints: guides/joints.md
+      - What is here?: guides/finding.md
+      - Cymunk and KivEnt: guides/kivent.md
+  - Examples: examples.md
+  - Phones: phones.md
+  - Reference:
+      - reference/index.md
+      - Space: reference/space.md
+      - Body: reference/body.md
+      - Shapes: reference/shapes.md
+      - Joints: reference/joints.md
+      - Collisions: reference/collisions.md
+      - Vec2d and BB: reference/vec2d.md
+      - Functions: reference/functions.md
+  - Help: help.md

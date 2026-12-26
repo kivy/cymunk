@@ -355,7 +355,7 @@ python examples/kivy/bouncing_balls.py
 
 | Folder | Install first | Examples |
 |---|---|---|
-| [`kivy`](examples/kivy) | `python -m pip install kivy` | `bouncing_balls`, `circle_box`, `point_query`, `spiderweb` |
+| [`kivy`](examples/kivy) | `python -m pip install kivy` | `bouncing_balls`, `circle_box`, `coins`, `point_query`, `spiderweb` |
 | [`kivent`](examples/kivent) | [KivEnt](https://github.com/kivy/kivent#install) | `bouncing_balls`, with up to 2000 balls |
 | [`pygame`](examples/pygame) | `python -m pip install pygame-ce` | `arrows`, `balls_and_lines`, `box2d_pyramid`, `using_sprites` |
 
@@ -418,9 +418,9 @@ steps for each frame. Also check that they aren't just rolling off its end.
 
 - **Chat:** the [Kivy Discord](https://chat.kivy.org)
 - **Bugs and ideas:** [GitHub issues](https://github.com/kivy/cymunk/issues)
-- **API reference:** the
-  [Cymunk documentation](https://cymunk.readthedocs.io/en/latest/). It is for an
-  old version, but most of it still applies.
+- **Documentation:** the [`docs`](docs/index.md) folder has a tutorial, a guide
+  for each part of Cymunk, and answers to common problems. Every class and method
+  also explains itself: try `help(cymunk.Body)` in Python.
 - **Learn more:** Cymunk is much like [Pymunk](https://www.pymunk.org/en/latest/),
   and some of its code comes from there. Pymunk's guides explain the ideas well,
   though some names are different.

@@ -1,0 +1,9 @@
+% The first lines of each page of the reference. See reference.py.
+index => Every class, variable and method of Cymunk, with a few words about what it does. A script writes these pages from the source code, so they always fit the version you see.<br><br>**New here?** Start with the [tutorial](../tutorial/index.md).<br><br>Everything is in `cymunk` itself: write `import cymunk`, and then `cymunk.Space()`.
+space => The guide [The space](../guides/space.md) shows how to use it.
+body => The guide [Bodies](../guides/bodies.md) shows how to use it.
+shapes => The guide [Shapes](../guides/shapes.md) shows how to use them.
+joints => The guide [Joints](../guides/joints.md) has a moving picture of each.
+collisions => The guide [When things touch](../guides/collisions.md) shows how to use them.
+vec2d => Many variables give you a `Vec2d`. You need a `BB` to ask [what is in a box](../guides/finding.md).
+functions => The guide [Bodies](../guides/bodies.md#what-is-the-moment) explains what a moment is.
