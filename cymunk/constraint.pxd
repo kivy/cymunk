@@ -20,6 +20,7 @@ cdef extern from "chipmunk/chipmunk.h":
         cpConstraintPreSolveFunc preSolve
         cpConstraintPostSolveFunc postSolve
         cpDataPointer     data
+        cpSpace *   space_private
 
     ctypedef struct cpPivotJoint:
         cpConstraint constraint
