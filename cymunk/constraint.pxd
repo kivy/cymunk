@@ -89,10 +89,12 @@ cdef extern from "chipmunk/chipmunk.h":
         cpFloat ratio)
 
 cdef class Constraint:
+    #: The joint in Chipmunk
     cdef cpConstraint *_constraint
     cdef object _a
     cdef object _b
     cdef dict _handlers
+    #: 1 if the joint in Chipmunk goes away together with this object
     cdef int automanaged
 
 cdef class GrooveJoint(Constraint):

@@ -1,5 +1,7 @@
 cdef class Shape:
+    #: The shape in Chipmunk
     cdef cpShape* _shape
+    #: 1 if the shape in Chipmunk goes away together with this object
     cdef int automanaged
     cdef Body _body
     cdef void _reindex(self) noexcept
