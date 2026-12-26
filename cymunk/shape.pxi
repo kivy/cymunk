@@ -213,11 +213,19 @@ cdef class Shape:
     def segment_query(self, start, end):
         '''
         Check if the line segment from start to end intersects the shape.
+        Return a SegmentQueryInfo, or None if it doesn't.
         '''
-        cdef cpSegmentQueryInfo* info
-        if cpShapeSegmentQuery(self._shape, cpv(start.x, start.y), cpv(end.x, end.y), info):
-            return SegmentQueryInfo(self, start, end, info.t, info.n)
+        cdef cpSegmentQueryInfo info
+        if cpShapeSegmentQuery(self._shape, cpv(start[0], start[1]), cpv(end[0], end[1]), &info):
+            return SegmentQueryInfo(self, start, end, info.t, Vec2d(info.n.x, info.n.y))
         return None
+
+    cdef void _reindex(self) noexcept:
+        # The space keeps the outline of shapes that don't move, so tell it that
+        # the outline is new. In a callback the space can't do that.
+        cdef cpSpace *space = cpShapeGetSpace(self._shape)
+        if space != NULL and not cpSpaceIsLocked(space):
+            cpSpaceReindexShape(space, self._shape)
 
 
 cdef class Circle(Shape):
@@ -239,12 +247,14 @@ cdef class Circle(Shape):
         '''
         Unsafe set the radius of the circle.
         '''
+        self.radius = r
         cpCircleShapeSetRadius(self._shape, r)
 
     def unsafe_set_offset(self, o):
         '''
         Unsafe set the offset of the circle.
         '''
+        self.offset = cpv(o.x, o.y)
         cpCircleShapeSetOffset(self._shape, cpv(o.x, o.y))
 
     @property
@@ -258,6 +268,8 @@ cdef class Circle(Shape):
     @radius.setter
     def radius(self, radius):
         self.radius = radius
+        cpCircleShapeSetRadius(self._shape, radius)
+        self._reindex()
 
     def _get_radius(self):
         return self.radius
@@ -342,7 +354,7 @@ cdef class BoxShape(Poly):
 
     @width.setter
     def width(self, width):
-        self.width = width
+        self._set_size(width, self.height)
 
     @property
     def height(self):
@@ -350,7 +362,20 @@ cdef class BoxShape(Poly):
 
     @height.setter
     def height(self, height):
+        self._set_size(self.width, height)
+
+    cdef int _set_size(self, width, height) except -1:
+        cdef double x = check_positive('width', width) * 0.5
+        cdef double y = check_positive('height', height) * 0.5
+        self._vertices[0] = cpv(-x, -y)
+        self._vertices[1] = cpv(-x, y)
+        self._vertices[2] = cpv(x, y)
+        self._vertices[3] = cpv(x, -y)
+        cpPolyShapeSetVerts(self._shape, 4, self._vertices, self._offset)
+        self.width = width
         self.height = height
+        self._reindex()
+        return 0
 
 
 cdef class Poly(Shape):
@@ -375,6 +400,11 @@ cdef class Poly(Shape):
         self._vertices = <cpVect *>malloc(sizeof(cpVect) * self._vertices_count)
         for i, vertex in i_vs:
             self._vertices[i] = cpv(vertex[0], vertex[1])
+
+        if not cpPolyValidate(self._vertices, self._vertices_count):
+            raise ValueError(
+                'The polygon has a dent, or its vertices are in the wrong order. '
+                'Use several polygons without dents on the same body instead')
 
         self._shape = cpPolyShapeNew(body._body, len(vertices), self._vertices,
                 self._offset)
@@ -451,6 +481,12 @@ cdef class Poly(Shape):
 
 
 cdef class SegmentQueryInfo:
+    '''
+    Where a line hits a shape. t is how far along the line that is, from 0 at
+    its start to 1 at its end. n is the direction in which the surface points.
+    '''
+    cdef object _shape, _start, _end, _t, _n
+
     def __cinit__(self, shape, start, end, t, n):
         self._shape = shape
         self._t = t

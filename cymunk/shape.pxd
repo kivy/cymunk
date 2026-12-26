@@ -2,6 +2,7 @@ cdef class Shape:
     cdef cpShape* _shape
     cdef int automanaged
     cdef Body _body
+    cdef void _reindex(self) noexcept
 
 cdef class Circle(Shape):
     cdef float radius
@@ -16,6 +17,7 @@ cdef class Poly(Shape):
 cdef class BoxShape(Poly):
     cdef float width
     cdef float height
+    cdef int _set_size(self, width, height) except -1
 
 cdef class Segment(Shape):
     cdef cpVect a
@@ -34,6 +36,7 @@ cdef extern from "chipmunk/chipmunk.h":
     void cpShapeDestroy(cpShape *shape)
     void cpShapeFree(cpShape *shape)
 
+    cpSpace *cpShapeGetSpace(cpShape *shape)
     cpBB cpShapeCacheBB(cpShape *shape)
     cpBool cpShapePointQuery(cpShape *shape, cpVect p)
 
@@ -57,3 +60,4 @@ cdef extern from "chipmunk/chipmunk.h":
 cdef extern from "chipmunk/chipmunk_unsafe.h":
     void cpCircleShapeSetRadius(cpShape *shape, cpFloat radius)
     void cpCircleShapeSetOffset(cpShape *shape, cpVect offset)
+    void cpPolyShapeSetVerts(cpShape *shape, int numVerts, cpVect *verts, cpVect offset)

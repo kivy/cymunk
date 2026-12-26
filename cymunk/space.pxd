@@ -53,6 +53,7 @@ cdef extern from "chipmunk/chipmunk.h":
     cdef cpSpace* cpSpaceAlloc()
     cdef cpSpace* cpSpaceInit(cpSpace *space)
     cdef cpSpace* cpSpaceNew()
+    cpBool cpSpaceIsLocked(cpSpace *space)
 
 
     cdef void cpSpaceDestroy(cpSpace *space)
@@ -78,6 +79,8 @@ cdef extern from "chipmunk/chipmunk.h":
         cpConstraintPostSolveFunc postSolve
         # User definable data pointer
         cpDataPointer data
+        # The space it was added to, or NULL
+        cpSpace *space_private
 
     cpShape *cpSpaceAddShape(cpSpace *space, cpShape *shape)
     cpShape *cpSpaceAddStaticShape(cpSpace *space, cpShape *shape)
