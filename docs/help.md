@@ -31,8 +31,7 @@ Click on what you see.
     A body made with `cymunk.Body()` never moves. Only add its shapes to the space, not the body.
 
 ??? question "`The polygon has a dent, or its vertices are in the wrong order`"
-    Use [several shapes on the same body](guides/shapes.md#a-shape-with-a-dent) instead. If the
-    polygon is smaller than about 1, list its corners in the direction of the hands of a clock.
+    Use [several shapes on the same body](guides/shapes.md#a-shape-with-a-dent) instead.
 
 ??? question "`Argument 'anchor1' has incorrect type (expected tuple, got ...)`"
     Joints want their places as tuples, such as `(0, 0)`.
