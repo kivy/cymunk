@@ -159,23 +159,24 @@ cdef class GrooveJoint(Constraint):
     @property
     def groove_a(self):
         '''dict: where the groove starts, as `{'x': 0.0, 'y': 0.0}`. Set it to
-        a tuple. Don't turn the groove by changing its ends, because the
-        body doesn't slide along it afterwards. Make a new joint instead.'''
+        a tuple.'''
         return self._groovejoint.grv_a
 
     @groove_a.setter
     def groove_a(self, tuple new_groove_a):
-        self._groovejoint.grv_a = cpv(new_groove_a[0], new_groove_a[1])
+        cpGrooveJointSetGrooveA(
+            self._constraint, cpv(new_groove_a[0], new_groove_a[1]))
 
     @property
     def groove_b(self):
-        '''dict: where the groove ends, as `{'x': 0.0, 'y': 0.0}`. See
-        `groove_a` before you change it.'''
+        '''dict: where the groove ends, as `{'x': 0.0, 'y': 0.0}`. Set it to
+        a tuple.'''
         return self._groovejoint.grv_b
 
     @groove_b.setter
     def groove_b(self, tuple new_groove_b):
-        self._groovejoint.grv_b = cpv(new_groove_b[0], new_groove_b[1])
+        cpGrooveJointSetGrooveB(
+            self._constraint, cpv(new_groove_b[0], new_groove_b[1]))
 
     @property
     def anchor2(self):

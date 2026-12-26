@@ -85,6 +85,8 @@ cdef extern from "chipmunk/chipmunk.h":
         cpFloat min, cpFloat max)
     cpConstraint* cpGrooveJointNew(cpBody *a, cpBody *b, cpVect groove_a, 
         cpVect groove_b, cpVect anchr2)
+    void cpGrooveJointSetGrooveA(cpConstraint *constraint, cpVect value)
+    void cpGrooveJointSetGrooveB(cpConstraint *constraint, cpVect value)
     cpConstraint* cpGearJointNew(cpBody *a, cpBody *b, cpFloat phase, 
         cpFloat ratio)
 

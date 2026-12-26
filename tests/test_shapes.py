@@ -117,3 +117,42 @@ def test_joint_callback_can_be_removed(capsys):
         space.step(1 / 60)
     assert len(calls) == 2
     assert capsys.readouterr().err == ''
+
+
+@pytest.mark.parametrize('static', [True, False])
+def test_segment_can_be_turned(static):
+    space = cy.Space()
+    space.gravity = 0, -100
+    holder = space.static_body if static else cy.Body('INF', 'INF')
+    floor = cy.Segment(holder, (0, -50), (0, 50), 1)
+    (space.add_static if static else space.add)(floor)
+    floor.a = -50, 0
+    floor.b = 50, 0
+    info = floor.segment_query((20, 40), (20, -40))
+    assert (info.n.x, abs(info.n.y)) == pytest.approx((0, 1))
+    body = cy.Body(1, 'inf')
+    body.position = 20, 30
+    space.add(body, cy.Circle(body, 5))
+    assert rest(space, body) == pytest.approx(6, abs=.5)
+
+
+def test_segment_gets_thicker():
+    space = cy.Space()
+    space.gravity = 0, -100
+    floor = cy.Segment(space.static_body, (-50, 0), (50, 0), 1)
+    space.add_static(floor)
+    floor.radius = 40
+    body = cy.Body(1, 'inf')
+    body.position = 0, 90
+    space.add(body, cy.Circle(body, 5))
+    assert rest(space, body) == pytest.approx(45, abs=.5)
+
+
+@pytest.mark.parametrize('size', [1e-3, .1, .7, 1, 10.5, 1e5])
+@pytest.mark.parametrize('turned', [False, True])
+def test_polygon_of_any_size(size, turned):
+    corners = [(0, 0), (0, size), (size, size), (size, 0)]
+    assert cy.is_clockwise(corners)
+    assert not cy.is_clockwise(corners[::-1])
+    poly = cy.Poly(cy.Body(1, 1), corners[::-1] if turned else corners)
+    assert len(poly.get_vertices()) == 4
