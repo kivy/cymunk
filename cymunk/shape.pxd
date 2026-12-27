@@ -62,4 +62,5 @@ cdef extern from "chipmunk/chipmunk.h":
 cdef extern from "chipmunk/chipmunk_unsafe.h":
     void cpCircleShapeSetRadius(cpShape *shape, cpFloat radius)
     void cpCircleShapeSetOffset(cpShape *shape, cpVect offset)
+    void cpSegmentShapeSetEndpoints(cpShape *shape, cpVect a, cpVect b)
     void cpPolyShapeSetVerts(cpShape *shape, int numVerts, cpVect *verts, cpVect offset)
