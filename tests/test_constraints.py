@@ -63,6 +63,8 @@ def test_joint_callbacks():
         ('post', 'PinJoint', pin, space), ('post', 'PivotJoint', pivot, space)]
 
 
+@pytest.mark.skipif(sys.platform in ('android', 'ios'),
+                    reason="phones can't start another Python")
 def test_exit_with_joints():
     code = '''
 import cymunk as cy
