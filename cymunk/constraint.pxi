@@ -1,21 +1,4 @@
-"""A constraint is something that describes how two bodies interact with 
-each other. (how they constrain each other). Constraints can be simple 
-joints that allow bodies to pivot around each other like the bones in your 
-body, or they can be more abstract like the gear joint or motors. 
-
-This submodule contain all the constraints that are supported by pymunk.
-
-Chipmunk has a good overview of the different constraint on youtube which 
-works fine to showcase them in pymunk as well. 
-http://www.youtube.com/watch?v=ZgJJZTS0aMM
-
-.. raw:: html
-    
-    <iframe width="420" height="315" style="display: block; margin: 0 auto;"
-    src="http://www.youtube.com/embed/ZgJJZTS0aMM" frameborder="0" 
-    allowfullscreen></iframe>
-    
-"""   
+'''Joints: they hold two bodies together, like a rope, a hinge or a spring.'''
 
 cdef void _call_constraint_presolve_func(cpConstraint *constraint,
     cpSpace *space) noexcept:
@@ -31,11 +14,20 @@ cdef void _call_constraint_postsolve_func(cpConstraint *constraint,
 
 
 cdef class Constraint:
-    """Base class of all constraints. 
-    
-    You usually don't want to create instances of this class directly, but 
-    instead use one of the specific constraints such as the PinJoint.
-    """
+    '''What all joints have in common. Don't make one of these. Use one of the
+    joints built on it, such as `PinJoint`.
+
+    A joint does nothing until you add it to the space:
+
+    .. code-block:: python
+
+        joint = PinJoint(a, b, (0, 0), (0, 0))
+        space.add(joint)
+
+    To hold something to the world, use `space.static_body` as one of the
+    bodies. Give places as tuples, because most joints don't take a `Vec2d`
+    or a list.
+    '''
 
     # Not __init__, which the joints override without calling this one
     def __cinit__(self):
@@ -49,8 +41,8 @@ cdef class Constraint:
 
     @property
     def max_force(self):
-        """The maximum force that the constraint can use to act on the two 
-        bodies. Defaults to infinity"""
+        '''number: how strong the joint is. It starts without a limit. With a
+        limit, the joint gives way when something pulls harder.'''
         return self._constraint.maxForce
 
     @max_force.setter
@@ -59,10 +51,10 @@ cdef class Constraint:
     
     @property
     def error_bias(self):
-        """The rate at which joint error is corrected.
-
-        Defaults to pow(1.0 - 0.1, 60.0) meaning that it will correct 10% of 
-        the error every 1/60th of a second."""
+        '''number: how much of a mistake is left after one second, if the
+        bodies were pulled out of place. A smaller number corrects it
+        faster. It starts as 0.0018, which corrects a tenth of it 60 times
+        a second.'''
         return self._constraint.errorBias
 
     @error_bias.setter
@@ -71,8 +63,8 @@ cdef class Constraint:
             
     @property
     def max_bias(self):
-        """The maximum rate at which joint error is corrected. Defaults 
-            to infinity"""
+        '''number: the fastest that the joint can pull the bodies back into
+        place. It starts without a limit.'''
         return self._constraint.maxBias
 
     @max_bias.setter
@@ -81,24 +73,26 @@ cdef class Constraint:
             
     @property
     def impulse(self):
-        """Get the last impulse applied by this constraint."""
+        '''number: how hard the joint had to work in the last step. Use it to
+        break a joint: remove it from the space when this gets too big.'''
         cdef float _res
         _res = cpConstraintGetImpulse(self._constraint)
         return _res
         
     @property
     def a(self):
-        """The first of the two bodies constrained"""
+        '''Body: the first of the two bodies.'''
         return self._a
 
     @property
     def b(self):
-        """The second of the two bodies constrained"""
+        '''Body: the second of the two bodies.'''
         return self._b
 
     @property
     def pre_solve(self):
-        "The callback(joint, space) that runs before solving this joint, or None"
+        '''function: runs in every step, before the joint does its work, as
+        `function(joint, space)`. None if there isn't one.'''
         return self._handlers.get('pre_solve')
 
     @pre_solve.setter
@@ -111,7 +105,8 @@ cdef class Constraint:
 
     @property
     def post_solve(self):
-        "The callback(joint, space) that runs after solving this joint, or None"
+        '''function: runs in every step, after the joint did its work, as
+        `function(joint, space)`. None if there isn't one.'''
         return self._handlers.get('post_solve')
 
     @post_solve.setter
@@ -123,7 +118,8 @@ cdef class Constraint:
             self._constraint.postSolve = _call_constraint_postsolve_func
 
     def activate_bodies(self):
-        """Activate the bodies this constraint is attached to"""
+        '''Wake up both bodies. Do this after you change a joint, because
+        sleeping bodies don't notice it.'''
         self._a.activate()
         self._b.activate()
     
@@ -139,6 +135,20 @@ cdef class Constraint:
 
 
 cdef class GrooveJoint(Constraint):
+    '''One body has a groove, like a rail, and a point of the other body
+    slides along it. Use it for sliding doors.
+
+    Args:
+        a (Body): the body with the groove.
+        b (Body): the body that slides.
+        groove_a (tuple): where the groove starts, seen from the middle of
+            `a`.
+        groove_b (tuple): where the groove ends, seen from the middle of
+            `a`.
+        anchor2 (tuple): the point that slides, seen from the middle of
+            `b`.
+    '''
+
     def __init__(self, Body a, Body b, tuple groove_a, tuple groove_b, tuple anchor2):
         self._constraint = cpGrooveJointNew(a._body, b._body, cpv(groove_a[0], 
             groove_a[1]), cpv(groove_b[0], groove_b[1]), cpv(anchor2[0], anchor2[1]))
@@ -148,6 +158,9 @@ cdef class GrooveJoint(Constraint):
 
     @property
     def groove_a(self):
+        '''dict: where the groove starts, as `{'x': 0.0, 'y': 0.0}`. Set it to
+        a tuple. Don't turn the groove by changing its ends, because the
+        body doesn't slide along it afterwards. Make a new joint instead.'''
         return self._groovejoint.grv_a
 
     @groove_a.setter
@@ -156,6 +169,8 @@ cdef class GrooveJoint(Constraint):
 
     @property
     def groove_b(self):
+        '''dict: where the groove ends, as `{'x': 0.0, 'y': 0.0}`. See
+        `groove_a` before you change it.'''
         return self._groovejoint.grv_b
 
     @groove_b.setter
@@ -164,6 +179,8 @@ cdef class GrooveJoint(Constraint):
 
     @property
     def anchor2(self):
+        '''dict: the point of the second body that slides, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple.'''
         return self._groovejoint.anchr2
 
     @anchor2.setter
@@ -172,6 +189,17 @@ cdef class GrooveJoint(Constraint):
 
 
 cdef class PinJoint(Constraint):
+    '''A stick between two bodies. They always stay as far apart as they were
+    when you made the joint, so put them in the right places first.
+
+    Args:
+        a (Body): the first body.
+        b (Body): the second body.
+        anchor1 (tuple): where the stick is fixed, seen from the middle of
+            `a`.
+        anchor2 (tuple): where the stick is fixed, seen from the middle of
+            `b`.
+    '''
 
     def __init__(self, Body a, Body b, tuple anchor1, tuple anchor2):
         self._constraint = cpPinJointNew(a._body, b._body, cpv(anchor1[0], 
@@ -182,6 +210,9 @@ cdef class PinJoint(Constraint):
 
     @property
     def anchor1(self):
+        '''dict: where the stick is fixed on the first body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple. The stick stays as long
+        as it was.'''
         return self._pinjoint.anchr1
 
     @anchor1.setter
@@ -190,6 +221,9 @@ cdef class PinJoint(Constraint):
 
     @property
     def anchor2(self):
+        '''dict: where the stick is fixed on the second body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple. The stick stays as long
+        as it was.'''
         return self._pinjoint.anchr2
 
     @anchor2.setter
@@ -198,6 +232,21 @@ cdef class PinJoint(Constraint):
 
 
 cdef class DampedSpring(Constraint):
+    '''A spring between two bodies. It pulls them together when they are too
+    far apart, and pushes them away when they are too close.
+
+    Args:
+        a (Body): the first body.
+        b (Body): the second body.
+        anchor1 (tuple): where the spring is fixed, seen from the middle of
+            `a`.
+        anchor2 (tuple): where the spring is fixed, seen from the middle of
+            `b`.
+        rest_length (number): how long the spring wants to be.
+        stiffness (number): how strong it is.
+        damping (number): how fast it stops bouncing. With 0 it never
+            stops.
+    '''
 
     def __init__(self, Body a, Body b, tuple anchor1, 
         tuple anchor2, float rest_length, float stiffness, float damping):
@@ -210,6 +259,8 @@ cdef class DampedSpring(Constraint):
 
     @property
     def anchor1(self):
+        '''dict: where the spring is fixed on the first body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple.'''
         return self._dampedspring.anchr1
 
     @anchor1.setter
@@ -218,6 +269,8 @@ cdef class DampedSpring(Constraint):
 
     @property
     def anchor2(self):
+        '''dict: where the spring is fixed on the second body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple.'''
         return self._dampedspring.anchr2
 
     @anchor2.setter
@@ -226,6 +279,7 @@ cdef class DampedSpring(Constraint):
 
     @property
     def rest_length(self):
+        '''number: how long the spring wants to be.'''
         return self._dampedspring.restLength
 
     @rest_length.setter
@@ -234,6 +288,7 @@ cdef class DampedSpring(Constraint):
 
     @property
     def stiffness(self):
+        '''number: how strong the spring is.'''
         return self._dampedspring.stiffness
 
     @stiffness.setter
@@ -242,6 +297,7 @@ cdef class DampedSpring(Constraint):
 
     @property
     def damping(self):
+        '''number: how fast the spring stops bouncing. With 0 it never stops.'''
         return self._dampedspring.damping
 
     @damping.setter
@@ -249,6 +305,19 @@ cdef class DampedSpring(Constraint):
         self._dampedspring.damping = new_damping
 
 cdef class DampedRotarySpring(Constraint):
+    '''A spring that turns two bodies, like the one that closes a screen door.
+    It doesn't hold them in the same place. For that, add a `PivotJoint`
+    too.
+
+    Args:
+        a (Body): the first body.
+        b (Body): the second body.
+        rest_angle (number): the angle it wants, in radians: the angle of
+            `a` minus that of `b`.
+        stiffness (number): how strong it is.
+        damping (number): how fast it stops swinging. With 0 it never
+            stops.
+    '''
 
     def __init__(self, Body a, Body b, float rest_angle, float stiffness, 
         float damping):
@@ -261,6 +330,8 @@ cdef class DampedRotarySpring(Constraint):
 
     @property
     def rest_angle(self):
+        '''number: the angle that the spring wants, in radians: the angle of
+        `a` minus that of `b`.'''
         return self._dampedspring.restAngle
 
     @rest_angle.setter
@@ -269,6 +340,7 @@ cdef class DampedRotarySpring(Constraint):
 
     @property
     def stiffness(self):
+        '''number: how strong the spring is.'''
         return self._dampedspring.stiffness
 
     @stiffness.setter
@@ -277,6 +349,7 @@ cdef class DampedRotarySpring(Constraint):
 
     @property
     def damping(self):
+        '''number: how fast the spring stops swinging. With 0 it never stops.'''
         return self._dampedspring.damping
 
     @damping.setter
@@ -285,6 +358,17 @@ cdef class DampedRotarySpring(Constraint):
 
 
 cdef class RotaryLimitJoint(Constraint):
+    '''Limits how far two bodies can turn against each other, like an elbow.
+    It doesn't hold them in the same place. For that, add a `PivotJoint`
+    too.
+
+    Args:
+        a (Body): the first body.
+        b (Body): the second body.
+        min (number): the smallest angle, in radians: the angle of `b`
+            minus that of `a`.
+        max (number): the biggest angle.
+    '''
 
     def __init__(self, Body a, Body b, float min, float max):
         self._constraint = cpRotaryLimitJointNew(a._body, b._body, min, max)
@@ -294,6 +378,8 @@ cdef class RotaryLimitJoint(Constraint):
 
     @property
     def min(self):
+        '''number: the smallest angle, in radians: the angle of `b` minus that
+        of `a`.'''
         return self._rotaryLimitJoint.min
 
     @min.setter
@@ -302,6 +388,8 @@ cdef class RotaryLimitJoint(Constraint):
 
     @property
     def max(self):
+        '''number: the biggest angle, in radians: the angle of `b` minus that
+        of `a`.'''
         return self._rotaryLimitJoint.max
 
     @max.setter
@@ -310,6 +398,19 @@ cdef class RotaryLimitJoint(Constraint):
 
 
 cdef class SlideJoint(Constraint):
+    '''Keeps two bodies between a smallest and a biggest distance. With 0 as
+    the smallest one, it works like a rope.
+
+    Args:
+        a (Body): the first body.
+        b (Body): the second body.
+        anchor1 (tuple): where the rope is fixed, seen from the middle of
+            `a`.
+        anchor2 (tuple): where the rope is fixed, seen from the middle of
+            `b`.
+        _min (number): the smallest distance.
+        _max (number): the biggest distance.
+    '''
 
     def __init__(self, Body a, Body b, tuple anchor1, 
         tuple anchor2, float _min, float _max):
@@ -321,6 +422,8 @@ cdef class SlideJoint(Constraint):
 
     @property
     def anchor1(self):
+        '''dict: where the rope is fixed on the first body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple.'''
         return self._slidejoint.anchr1
 
     @anchor1.setter
@@ -329,6 +432,8 @@ cdef class SlideJoint(Constraint):
 
     @property
     def anchor2(self):
+        '''dict: where the rope is fixed on the second body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple.'''
         return self._slidejoint.anchr2
 
     @anchor2.setter
@@ -337,6 +442,7 @@ cdef class SlideJoint(Constraint):
 
     @property
     def min(self):
+        '''number: the smallest distance.'''
         return self._slidejoint.min
 
     @min.setter
@@ -345,6 +451,7 @@ cdef class SlideJoint(Constraint):
 
     @property
     def max(self):
+        '''number: the biggest distance.'''
         return self._slidejoint.max
 
     @max.setter
@@ -353,29 +460,26 @@ cdef class SlideJoint(Constraint):
 
 
 cdef class PivotJoint(Constraint):
-    
-    """Simply allow two objects to pivot about a single point."""
-    
+    '''A hinge: two bodies share one point, and can turn around it. Use it for
+    wheels, doors and chains.
+
+    You can make it in two ways:
+
+    - `PivotJoint(a, b, pivot)`: the point is a place in the world. Put the
+      bodies in the right places first.
+    - `PivotJoint(a, b, anchor1, anchor2)`: the point is given twice, seen
+      from the middle of each body. The joint pulls both points together.
+
+    Here you can use tuples and `Vec2d` objects.
+
+    Args:
+        a (Body): the first body.
+        b (Body): the second body.
+        args (Vec2d or tuple): one point in the world, or one point on each
+            body.
+    '''
+
     def __init__(self, Body a, Body b, *args):
-        """a and b are the two bodies to connect, and pivot is the point in
-        world coordinates of the pivot. Because the pivot location is given in
-        world coordinates, you must have the bodies moved into the correct
-        positions already. 
-        Alternatively you can specify the joint based on a pair of anchor 
-        points, but make sure you have the bodies in the right place as the 
-        joint will fix itself as soon as you start simulating the space. 
-        
-        That is, either create the joint with PivotJoint(a, b, pivot) or 
-        PivotJoint(a, b, anchr1, anchr2).
-        
-            a : `Body`
-                The first of the two bodies
-            b : `Body`
-                The second of the two bodies
-            args : [Vec2d] or [Vec2d,Vec2d]
-                Either one pivot point, or two anchor points
-        """
-        
         cdef cpVect pivot
         cdef list anchors
         cdef int i
@@ -408,6 +512,8 @@ cdef class PivotJoint(Constraint):
     
     @property
     def anchor1(self):
+        '''dict: the point, seen from the middle of the first body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple.'''
         return self._pivotjoint.anchr1
 
     @anchor1.setter
@@ -416,6 +522,8 @@ cdef class PivotJoint(Constraint):
 
     @property
     def anchor2(self):
+        '''dict: the point, seen from the middle of the second body, as
+        `{'x': 0.0, 'y': 0.0}`. Set it to a tuple.'''
         return self._pivotjoint.anchr2
 
     @anchor2.setter
@@ -424,7 +532,17 @@ cdef class PivotJoint(Constraint):
 
 
 cdef class GearJoint(Constraint):
-    
+    '''Two bodies turn together, like the gears of a clock. It doesn't hold
+    them in the same place.
+
+    Args:
+        a (Body): the first body.
+        b (Body): the second body.
+        phase (number): how far `b` is ahead of `a`, in radians, if the
+            ratio is 1. Usually 0.
+        ratio (number): how often `a` turns while `b` turns once.
+    '''
+
     def __init__(self, Body a, Body b, float phase, float ratio):
         self._constraint = cpGearJointNew(a._body, b._body, phase, ratio)
         self._set_bodies(a,b)
@@ -433,6 +551,7 @@ cdef class GearJoint(Constraint):
 
     @property
     def phase(self):
+        '''number: how far `b` is ahead of `a`, in radians, if the ratio is 1.'''
         return self._gearjoint.phase
 
     @phase.setter
@@ -441,6 +560,7 @@ cdef class GearJoint(Constraint):
 
     @property
     def ratio(self):
+        '''number: how often `a` turns while `b` turns once.'''
         return self._gearjoint.ratio
 
     @ratio.setter

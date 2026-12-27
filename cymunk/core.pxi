@@ -1,3 +1,5 @@
+'''The small tools of Cymunk: vectors, boxes, what the space tells you about a
+collision, and functions that work out how hard it is to spin something.'''
 
 import math
 import operator
@@ -11,20 +13,46 @@ X, Y = 0, 1
 cpInitChipmunk()
 
 def moment_for_circle(mass, inner_radius, outer_radius, offset=(0, 0)):
-    '''
-    Calculate the moment of inertia for a circle
+    '''Work out the moment of a circle: how hard it is to spin.
+
+    Args:
+        mass (number): how heavy it is.
+        inner_radius (number): 0 for a full circle. For a ring, the size of
+            the hole.
+        outer_radius (number): from the middle to the edge.
+        offset (tuple): how far the circle is from the middle of the body.
+
+    Returns:
+        number: the moment, for `Body(mass, moment)`.
     '''
     return cpMomentForCircle(mass, inner_radius, outer_radius, cpv(offset[0], offset[1]))
 
 
 def moment_for_segment(mass, a, b):
-    '''
-    Calculate the moment of inertia for a segment
+    '''Work out the moment of a line: how hard it is to spin.
+
+    Args:
+        mass (number): how heavy it is.
+        a (Vec2d): where the line starts. A tuple doesn't work here.
+        b (Vec2d): where the line ends.
+
+    Returns:
+        number: the moment, for `Body(mass, moment)`.
     '''
     return cpMomentForSegment(mass, cpv(a.x, a.y), cpv(b.x, b.y))
 
 
 def moment_for_poly(mass, vertices,  offset=(0, 0)):
+    '''Work out the moment of a polygon: how hard it is to spin.
+
+    Args:
+        mass (number): how heavy it is.
+        vertices (list): its corners, such as `[(0, 0), (0, 10), (10, 0)]`.
+        offset (tuple): how far the polygon is from the middle of the body.
+
+    Returns:
+        number: the moment, for `Body(mass, moment)`.
+    '''
     vertcount = len(vertices)
     cdef cpVect * cverts
     cverts = <cpVect *>malloc(sizeof(cpVect) * vertcount)
@@ -34,36 +62,43 @@ def moment_for_poly(mass, vertices,  offset=(0, 0)):
 
 
 def moment_for_box(mass, width, height):
-    '''
-    Calculate the moment of inertia for a box
+    '''Work out the moment of a box: how hard it is to spin.
+
+    Args:
+        mass (number): how heavy it is.
+        width (number): from left to right.
+        height (number): from bottom to top.
+
+    Returns:
+        number: the moment, for `Body(mass, moment)`.
     '''
     return cpMomentForBox(mass, width, height)
 
 def enable_segment_to_segment_collisions():
-    '''
-    Enable segment to segment collisions
-    '''
+    '''Let lines bump into other lines. Without this, a `Segment` goes
+    straight through another `Segment`. Call it once, before you make a
+    space.'''
     cpEnableSegmentToSegmentCollisions()
 
 def reset_shapeid_counter():
-    '''
-    Reset the internal shape counter
+    '''Start counting shapes from 0 again.
 
-    cymunk keeps a counter so that every new shape is given a unique hash value
-    to be used in the spatial hash. Because this affects the order in which the
-    collisions are found and handled, you should reset the shape counter every
-    time you populate a space with new shapes. If you don't, there might be
-    (very) slight differences in the simulation.
-    '''
+    Every new shape gets a number, and the numbers decide which collision
+    is handled first. Call this before you fill a new space, if the same
+    start always has to give exactly the same result. Don't call it while a
+    space still has shapes: two shapes with the same number get mixed up.'''
     cpResetShapeIdCounter()
 
 
 def is_clockwise(points): 
-    """
-    Check if the points given forms a clockwise polygon
-    
-    :return: True if the points forms a clockwise polygon
-    """
+    '''Check in which order the corners of a polygon go around.
+
+    Args:
+        points (list): the corners, such as `[(0, 0), (0, 10), (10, 0)]`.
+
+    Returns:
+        bool: True if they go around like the hands of a clock.
+    '''
     a = 0
     i, j = 0, 0
     for i in range(len(points)):
@@ -74,6 +109,23 @@ def is_clockwise(points):
 
 
 cdef class Vec2d:
+    '''Two numbers that belong together, x and y: a place, a speed or a
+    direction.
+
+    Make one with `Vec2d(3, 4)` or `Vec2d((3, 4))`. You can add, subtract,
+    multiply and divide it, with another `Vec2d`, a tuple or a number:
+
+    .. code-block:: python
+
+        a = Vec2d(3, 4)
+        a + (1, 1)      # Vec2d(4, 5)
+        a * 2           # Vec2d(6, 8)
+        x, y = a        # x is 3, and y is 4
+
+    A variable such as `body.position` gives you a copy. To move the body,
+    set the whole position: `body.position = 10, 20`. Changing
+    `body.position.x` does nothing.
+    '''
 
     def __cinit__(self, x, y=None):
         if y is None:
@@ -83,6 +135,7 @@ cdef class Vec2d:
 
     @property
     def x(self):
+        '''number: from left to right.'''
         return self.v.x
 
     @x.setter
@@ -91,10 +144,13 @@ cdef class Vec2d:
 
     @property
     def v(self):
+        '''dict: both numbers, as `{'x': 3.0, 'y': 4.0}`. In Cython it is the
+        `cpVect` of Chipmunk.'''
         return self.v
 
     @property
     def y(self):
+        '''number: from bottom to top.'''
         return self.v.y
 
     @y.setter
@@ -276,24 +332,27 @@ cdef class Vec2d:
 
     # vectory functions
     def get_length_sqrd(self):
-        """Get the squared length of the vector.
-        It is more efficent to use this method instead of first call
-        get_length() or access .length and then do a sqrt().
+        '''Get the length times itself. This is faster than `length`, and
+        enough to find out which of two vectors is longer.
 
-        :return: The squared length
-        """
+        Returns:
+            number: x times x, plus y times y.
+        '''
         return self.x**2 + self.y**2
 
     def get_length(self):
-        """Get the length of the vector.
+        '''Get the length. It is the same as the variable `length`.
 
-        :return: The length
-        """
+        Returns:
+            number: how long the vector is.
+        '''
         return math.sqrt(self.x**2 + self.y**2)
 
     @property
     def length(self):
-        """Gets or sets the magnitude of the vector"""
+        '''number: how long the vector is. Set it to make the vector longer or
+        shorter, in the same direction. That raises a `ZeroDivisionError`
+        if the length is 0, because then there is no direction.'''
         return self.get_length()
 
     @length.setter
@@ -303,7 +362,12 @@ cdef class Vec2d:
         self.y *= value/length
 
     def rotate(self, angle_radians):
-        """Rotate the vector by angle_radians radians."""
+        '''Turn this vector.
+
+        Args:
+            angle_radians (number): how far, in radians. More than 0 turns
+                it to the left.
+        '''
         cdef float x
         cdef float y
         cos = math.cos(angle_radians)
@@ -314,11 +378,15 @@ cdef class Vec2d:
         self.v.y = y
 
     def rotated(self, angle_radians):
-        """Create and return a new vector by rotating this vector by
-        angle_radians radians.
+        '''Get a turned copy. This vector stays the same.
 
-        :return: Rotated vector
-        """
+        Args:
+            angle_radians (number): how far, in radians. More than 0 turns
+                it to the left.
+
+        Returns:
+            Vec2d: the turned copy.
+        '''
         cdef float x
         cdef float y
         cos = math.cos(angle_radians)
@@ -328,25 +396,40 @@ cdef class Vec2d:
         return Vec2d(x, y)
 
     def rotate_degrees(self, angle_degrees):
-        """Rotate the vector by angle_degrees degrees."""
+        '''Turn this vector.
+
+        Args:
+            angle_degrees (number): how far, in degrees. More than 0 turns
+                it to the left.
+        '''
         self.rotate(math.radians(angle_degrees))
 
     def rotated_degrees(self, angle_degrees):
-        """Create and return a new vector by rotating this vector by
-        angle_degrees degrees.
+        '''Get a turned copy. This vector stays the same.
 
-        :return: Rotade vector
-        """
+        Args:
+            angle_degrees (number): how far, in degrees. More than 0 turns
+                it to the left.
+
+        Returns:
+            Vec2d: the turned copy.
+        '''
         return self.rotated(math.radians(angle_degrees))
 
     def get_angle(self):
+        '''Get the direction. It is the same as the variable `angle`.
+
+        Returns:
+            number: the angle in radians. 0 points to the right.
+        '''
         if (self.get_length_sqrd() == 0):
             return 0
         return math.atan2(self.y, self.x)
 
     @property
     def angle(self):
-        """Gets or sets the angle (in radians) of a vector"""
+        '''number: the direction, in radians. 0 points to the right, and pi /
+        2 points up. Set it to turn the vector.'''
         return self.get_angle()
 
     @angle.setter
@@ -356,11 +439,17 @@ cdef class Vec2d:
         self.rotate(angle)
 
     def get_angle_degrees(self):
+        '''Get the direction. It is the same as the variable `angle_degrees`.
+
+        Returns:
+            number: the angle in degrees. 0 points to the right.
+        '''
         return math.degrees(self.get_angle())
 
     @property
     def angle_degrees(self):
-        """Gets or sets the angle (in degrees) of a vector"""
+        '''number: the direction, in degrees. 0 points to the right, and 90
+        points up. Set it to turn the vector.'''
         return self.get_angle_degrees()
 
     @angle_degrees.setter
@@ -368,37 +457,49 @@ cdef class Vec2d:
         self.angle = math.radians(angle_degrees)
 
     def get_angle_between(self, other):
-        """Get the angle between the vector and the other in radians
+        '''Find out how far to turn to point in the direction of another
+        vector.
 
-        :return: The angle
-        """
+        Args:
+            other (Vec2d or tuple): the other vector.
+
+        Returns:
+            number: the angle in radians. More than 0 is to the left.
+        '''
         cross = self.x*other[1] - self.y*other[0]
         dot = self.x*other[0] + self.y*other[1]
         return math.atan2(cross, dot)
 
     def get_angle_degrees_between(self, other):
-        """Get the angle between the vector and the other in degrees
+        '''Find out how far to turn to point in the direction of another
+        vector.
 
-        :return: The angle (in degrees)
-        """
+        Args:
+            other (Vec2d or tuple): the other vector.
+
+        Returns:
+            number: the angle in degrees. More than 0 is to the left.
+        '''
         return math.degrees(self.get_angle_between(other))
 
     def normalized(self):
-        """Get a normalized copy of the vector
-        Note: This function will return 0 if the length of the vector is 0.
+        '''Get a copy with the same direction and a length of 1. Multiply it
+        by a speed, and something moves that fast in this direction.
 
-        :return: A normalized vector
-        """
+        Returns:
+            Vec2d: the copy. If the length is 0, it stays 0.
+        '''
         length = self.length
         if length != 0:
             return self/length
         return Vec2d(self)
 
     def normalize_return_length(self):
-        """Normalize the vector and return its length before the normalization
+        '''Make this vector 1 long, in the same direction.
 
-        :return: The length before the normalization
-        """
+        Returns:
+            number: how long it was before.
+        '''
         length = self.length
         if length != 0:
             self.x /= length
@@ -406,79 +507,143 @@ cdef class Vec2d:
         return length
 
     def perpendicular(self):
+        '''Get a copy that is turned to the left by 90 degrees.
+
+        Returns:
+            Vec2d: the copy, with the same length.
+        '''
         return Vec2d(-self.y, self.x)
 
     def perpendicular_normal(self):
+        '''Get a copy that is turned to the left by 90 degrees, with a length
+        of 1.
+
+        Returns:
+            Vec2d: the copy. If the length is 0, it stays 0.
+        '''
         length = self.length
         if length != 0:
             return Vec2d(-self.y/length, self.x/length)
         return Vec2d(self)
 
     def dot(self, other):
-        """The dot product between the vector and other vector
-            v1.dot(v2) -> v1.x*v2.x + v1.y*v2.y
+        '''Get the dot product. It is more than 0 if both vectors point in
+        about the same direction, 0 if there are 90 degrees between them,
+        and less than 0 if they point away from each other.
 
-        :return: The dot product
-        """
+        Args:
+            other (Vec2d or tuple): the other vector.
+
+        Returns:
+            number: x times the other x, plus y times the other y.
+        '''
         return float(self.x*other[0] + self.y*other[1])
 
     def get_distance(self, other):
-        """The distance between the vector and other vector
+        '''Get how far it is to another point.
 
-        :return: The distance
-        """
+        Args:
+            other (Vec2d or tuple): the other point.
+
+        Returns:
+            number: the distance.
+        '''
         return math.sqrt((self.x - other[0])**2 + (self.y - other[1])**2)
 
     def get_dist_sqrd(self, other):
-        """The squared distance between the vector and other vector
-        It is more efficent to use this method than to call get_distance()
-        first and then do a sqrt() on the result.
+        '''Get the distance times itself. This is faster than `get_distance`,
+        and enough to find out which of two points is closer.
 
-        :return: The squared distance
-        """
+        Args:
+            other (Vec2d or tuple): the other point.
+
+        Returns:
+            number: the distance times the distance.
+        '''
         return (self.x - other[0])**2 + (self.y - other[1])**2
 
     def projection(self, other):
+        '''Get the part of this vector that points in the direction of another
+        one, like its shadow on that line.
+
+        Args:
+            other (Vec2d): the other vector. A tuple doesn't work here.
+
+        Returns:
+            Vec2d: the shadow.
+        '''
         other_length_sqrd = other[0]*other[0] + other[1]*other[1]
         projected_length_times_other_length = self.dot(other)
         return other*(projected_length_times_other_length/other_length_sqrd)
 
     def cross(self, other):
-        """The cross product between the vector and other vector
-            v1.cross(v2) -> v1.x*v2.y - v2.y*v1.x
+        '''Get the cross product. It is more than 0 if the other vector is to
+        the left of this one, and less than 0 if it is to the right.
 
-        :return: The cross product
-        """
+        Args:
+            other (Vec2d or tuple): the other vector.
+
+        Returns:
+            number: x times the other y, minus y times the other x.
+        '''
         return self.x*other[1] - self.y*other[0]
 
     @staticmethod
     def zero():
-        """A vector of zero length"""
+        '''Get a vector without a length.
+
+        Returns:
+            Vec2d: `Vec2d(0, 0)`.
+        '''
         return Vec2d(0, 0)
 
     @staticmethod
     def unit():
-        """A unit vector pointing up"""
+        '''Get a vector that points up and is 1 long.
+
+        Returns:
+            Vec2d: `Vec2d(0, 1)`.
+        '''
         return Vec2d(0, 1)
 
     @staticmethod
     def ones():
-        """A vector where both x and y is 1"""
+        '''Get a vector where both numbers are 1.
+
+        Returns:
+            Vec2d: `Vec2d(1, 1)`.
+        '''
         return Vec2d(1, 1)
 
 
     # Extra functions, mainly for chipmunk
     def cpvrotate(self, other):
-        """Uses complex multiplication to rotate this vector by the other. """
+        '''Turn a copy by the angle of another vector. With
+        `body.rotation_vector` this turns something as far as the body is
+        turned, and it is faster than an angle.
+
+        Args:
+            other (Vec2d): the direction to turn by. It should be 1 long.
+
+        Returns:
+            Vec2d: the turned copy.
+        '''
         return Vec2d(self.x*other.x - self.y*other.y, self.x*other.y + self.y*other.x)
     def cpvunrotate(self, other):
-        """The inverse of cpvrotate"""
+        '''Turn a copy back. It undoes `cpvrotate`.
+
+        Args:
+            other (Vec2d): the direction that it was turned by.
+
+        Returns:
+            Vec2d: the turned copy.
+        '''
         return Vec2d(self.x*other.x + self.y*other.y, self.y*other.x - self.x*other.y)
 
 cdef class Contact:
-    '''
-    Contact informations
-    '''
+    '''One point where two shapes touch. You get these from `Arbiter.contacts`
+    and from `Space.contacts`.'''
+
     cdef Vec2d _point
     cdef Vec2d _normal
     cdef float _dist
@@ -494,27 +659,36 @@ cdef class Contact:
 
     @property
     def position(self):
-        '''
-        Contact position
-        '''
+        '''Vec2d: where they touch, in the world.'''
         return self._point
 
     @property
     def normal(self):
-        '''
-        Contact normal
-        '''
+        '''Vec2d: the direction from the first shape to the second one, with a
+        length of 1.'''
         return self._normal
 
     @property
     def distance(self):
-        '''
-        Contact distance
-        '''
+        '''number: how far apart the shapes are. It is less than 0 if they
+        overlap: -2 means that they are 2 inside each other.'''
         return self._dist
 
 
 cdef class BB:
+    '''A box that is never turned, to ask the space what is inside it. BB
+    stands for bounding box.
+
+    .. code-block:: python
+
+        space.bb_query(BB(0, 0, 100, 50))
+
+    Args:
+        l (number): its left side.
+        b (number): its bottom.
+        r (number): its right side.
+        t (number): its top.
+    '''
 
     def __cinit__(self, float l, float b, float r, float t):
         self._bb = cpBBNew(l, b, r, t)
@@ -550,18 +724,22 @@ cdef class BB:
 
     @property
     def l(self):
+        '''number: the left side.'''
         return self._bb.l
 
     @property
     def b(self):
+        '''number: the bottom.'''
         return self._bb.b
 
     @property
     def r(self):
+        '''number: the right side.'''
         return self._bb.r
 
     @property
     def t(self):
+        '''number: the top.'''
         return self._bb.t
 
     #def clamp_vect(self, v):
@@ -572,17 +750,12 @@ cdef class BB:
 
 
 cdef class Arbiter:
-    '''
-    Arbiters are collision pairs between shapes that are used with the collision
-    callbacks.
+    '''What is known about two shapes that touch. The functions that you give
+    to `Space.add_collision_handler` get one.
 
-    .. warning::
-
-        Because arbiters are handled by the space you should never hold onto a
-        reference to an arbiter as you don't know when it will be destroyed! Use
-        them within the callback where they are given to you and then forget
-        about them or copy out the information you need from them.
-    '''
+    Only use it inside that function. Afterwards the space throws it away,
+    and looking at it can crash your program. If you need something later,
+    copy it.'''
 
     cdef cpArbiter* _arbiter
     cdef Space _space
@@ -595,9 +768,7 @@ cdef class Arbiter:
 
     @property
     def contacts(self):
-        '''
-        Information on the contact points between the objects. Return [`Contact`]
-        '''
+        '''list: the points where the shapes touch, as `Contact` objects.'''
         cdef int i
         cdef cpContactPointSet point_set
         cdef cpVect point, normal
@@ -615,10 +786,8 @@ cdef class Arbiter:
 
     @property
     def shapes(self):
-        '''
-        Shapes associated to the contact, in the same order as the collision
-        callback
-        '''
+        '''tuple: the two shapes. They are in the order of the collision types
+        that you gave to `Space.add_collision_handler`.'''
         cdef cpShape* shapeA_p = NULL
         cdef cpShape* shapeB_p = NULL
         cpArbiterGetShapes(self._arbiter, &shapeA_p, &shapeB_p)
@@ -629,9 +798,9 @@ cdef class Arbiter:
  
     @property
     def elasticity(self):
-        '''
-        Elasticity
-        '''
+        '''number: how bouncy this collision is. It starts as the elasticity
+        of one shape times that of the other. Set it in `pre_solve` to
+        change it for this step.'''
         return self._arbiter.e
 
     @elasticity.setter
@@ -640,9 +809,9 @@ cdef class Arbiter:
 
     @property
     def friction(self):
-        '''
-        Friction
-        '''
+        '''number: how much the shapes grip. It starts as the friction of one
+        shape times that of the other. Set it in `pre_solve` to change it
+        for this step.'''
         return self._arbiter.u
 
     @friction.setter
@@ -651,23 +820,22 @@ cdef class Arbiter:
 
     @property
     def velocity(self):
-        '''
-        Velocity
-        '''
+        '''dict: how the surfaces slide past each other because of
+        `Shape.surface_velocity`, as `{'x': 0.0, 'y': 0.0}`. It is not the
+        speed of the bodies.'''
         return self._arbiter.surface_vr
 
     @property
     def total_impulse(self):
-        '''
-        Returns the impulse that was applied this step to resolve the collision
-        '''
+        '''dict: how hard they hit, without friction, as
+        `{'x': 0.0, 'y': 7.5}`. Only look at it in `post_solve`, because
+        before that it isn't known.'''
         return cpArbiterTotalImpulse(self._arbiter)
 
     @property
     def total_impulse_with_friction(self):
-        '''
-        Returns the impulse with friction that was applied this step to resolve the collision
-        '''
+        '''dict: how hard they hit, with friction, as `{'x': 0.0, 'y': 7.5}`.
+        Only look at it in `post_solve`.'''
         return cpArbiterTotalImpulseWithFriction(self._arbiter)
 
     #property stamp:
@@ -679,18 +847,13 @@ cdef class Arbiter:
 
     @property
     def is_first_contact(self):
-        '''
-        Returns true if this is the first step that an arbiter existed. You can
-        use this from preSolve and postSolve to know if a collision between two
-        shapes is new without needing to flag a boolean in your begin callback.
-        '''
+        '''bool: True in the step in which the shapes start to touch. This
+        tells a new hit from two things that lie on each other.'''
         return cpArbiterIsFirstContact(self._arbiter)
     
     @property
     def total_ke(self):
-        """The amount of energy lost in a collision including static, but 
-        not dynamic friction.
-        
-        This property should only be called from a post-solve, post-step"""
+        '''number: how much energy the collision took away. Only look at it in
+        `post_solve`.'''
         return cpArbiterTotalKE(self._arbiter)
 

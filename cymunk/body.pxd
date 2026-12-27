@@ -35,7 +35,9 @@ cdef extern from "chipmunk/chipmunk.h":
 
 
 cdef class Body:
+    #: The body in Chipmunk
     cdef cpBody* _body
+    #: 1 if the body in Chipmunk goes away together with this object
     cdef int automanaged
     cdef object _data
     cdef list _constraints

@@ -1,4 +1,5 @@
 cdef class Space:
+    #: The space in Chipmunk
     cdef cpSpace* _space
     cdef Body _static_body
     cdef dict _shapes
