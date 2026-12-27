@@ -11,6 +11,9 @@ You need **Python 3.11 to 3.15** on Windows, macOS or Linux.
 
 `pip install cymunk` doesn't work yet. For now, you get Cymunk from GitHub, and your computer builds it.
 
+!!! tip "Don't want to build it yourself?"
+    There are ready-made [test builds](#test-builds). They need no compiler and no Git.
+
 ## Step 1: Get the tools
 
 Get [Python](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads), and a
@@ -79,6 +82,23 @@ python -m pip install "git+https://github.com/kivy/cymunk"
     ```
 
     Run your programs with `uv run python your_file.py`.
+
+## Test builds
+
+These are ready-made packages of Cymunk, so you don't need step 1. Do step 2, and then this instead of
+step 3:
+
+```bash
+python -m pip install --index-url https://kengoon.github.io/cymunk/simple/ cymunk
+```
+
+`--index-url` tells pip to look only on that page. To get a newer test build later, run the command
+again, with `--upgrade` after `install`.
+
+!!! warning "Unofficial, and only for testing"
+    They come from a contributor's page, not from the Kivy team. They are made from the newest code, so
+    something can be broken. Old ones are deleted, and the page goes away when Cymunk has official
+    packages.
 
 ## Does it work?
 
