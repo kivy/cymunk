@@ -104,7 +104,10 @@ cdef class Constraint:
     @pre_solve.setter
     def pre_solve(self, func):
         self._set_py_presolve_handler(func)
-        self._constraint.preSolve = _call_constraint_presolve_func
+        if func is None:
+            self._constraint.preSolve = NULL
+        else:
+            self._constraint.preSolve = _call_constraint_presolve_func
 
     @property
     def post_solve(self):
@@ -114,7 +117,10 @@ cdef class Constraint:
     @post_solve.setter
     def post_solve(self, func):
         self._set_py_postsolve_handler(func)
-        self._constraint.postSolve = _call_constraint_postsolve_func
+        if func is None:
+            self._constraint.postSolve = NULL
+        else:
+            self._constraint.postSolve = _call_constraint_postsolve_func
 
     def activate_bodies(self):
         """Activate the bodies this constraint is attached to"""

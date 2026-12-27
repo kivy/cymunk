@@ -1,3 +1,21 @@
+# Chipmunk ends the whole program when it gets something wrong. These functions
+# find it first, and raise an error instead.
+cdef double check_positive(str name, value) except? -1:
+    cdef double number = float(value)
+    if not number > 0:
+        raise ValueError(f'{name} must be more than 0, not {value}')
+    return number
+
+
+cdef int check_unlocked(cpSpace *space) except -1:
+    if cpSpaceIsLocked(space):
+        raise RuntimeError(
+            'This is not possible in a callback of a collision or a query. '
+            'Do it after space.step(), for example with '
+            'space.add_post_step_callback()')
+    return 0
+
+
 cdef class Body:
     '''
     A rigid body
@@ -15,7 +33,8 @@ cdef class Body:
         elif mass == 'INF' and moment == 'INF':
             self._body = cpBodyNew(INFINITY, INFINITY)
         else:
-            self._body = cpBodyNew(float(mass), float(moment))
+            self._body = cpBodyNew(check_positive('mass', mass),
+                                   check_positive('moment', moment))
         self.automanaged = 1
         #self._position_callback = None
         #self._velocity_callback = None
@@ -33,7 +52,7 @@ cdef class Body:
 
     @mass.setter
     def mass(self, mass):
-        cpBodySetMass(self._body, mass)
+        cpBodySetMass(self._body, check_positive('mass', mass))
 
     @property
     def moment(self):
@@ -44,7 +63,7 @@ cdef class Body:
 
     @moment.setter
     def moment(self, moment):
-        cpBodySetMoment(self._body, moment)
+        cpBodySetMoment(self._body, check_positive('moment', moment))
 
     @property
     def speed(self):
@@ -184,8 +203,13 @@ cdef class Body:
 
     def sleep(self):
         '''
-        Force a body to fall asleep immediately.
+        Force a body to fall asleep immediately. It has to be in a space.
         '''
+        if cpBodyIsRogue(self._body):
+            raise ValueError('Only a body that is in a space can sleep')
+        check_unlocked(cpBodyGetSpace(self._body))
+        if cpBodyIsSleeping(self._body):
+            return
         cpBodySleep(self._body)
 
     def local_to_world(self, v):

@@ -5,40 +5,32 @@ handlers = {}
     
 cdef void _call_space_bb_query_func(cpShape *shape, void *data) noexcept:
     global handlers
-    cdef dict shapes
-    cdef Space space
-    space = <Space>data
-    shapes = space._shapes
-    py_shape = shapes[shape.hashid_private]
-    handlers['bb_query_func'](py_shape)
+    cdef Space space = <Space>data
+    py_shape = space._get_shape(shape)
+    if py_shape is not None:
+        handlers['bb_query_func'](py_shape)
 
 
 cdef void _call_bb_query_func(cpShape *shape, void *data) noexcept:
-    cdef Space space
-    space = <Space>data
-    cdef dict shapes
-    shapes = space._shapes
-    py_shape = shapes[shape.hashid_private]
-    space._add_query_hits(py_shape)
+    cdef Space space = <Space>data
+    py_shape = space._get_shape(shape)
+    if py_shape is not None:
+        space._add_query_hits(py_shape)
 
 
 cdef void _call_space_segment_query_func(cpShape *shape, cpFloat t, cpVect n, void *data) noexcept:
     global handlers
-    cdef Space space
-    space = <Space>data
-    cdef dict shapes
-    shapes = space._shapes
-    py_shape = shapes[shape.hashid_private]
-    handlers['segment_query_func'](py_shape, t, n)
+    cdef Space space = <Space>data
+    py_shape = space._get_shape(shape)
+    if py_shape is not None:
+        handlers['segment_query_func'](py_shape, t, n)
 
 
 cdef void _call_shape_query_func(cpShape *shape, cpContactPointSet *points, void *data) noexcept:
-    cdef Space space
-    space = <Space>data
-    cdef dict shapes
-    shapes = space._shapes
-    py_shape = shapes[shape.hashid_private]
-    space._add_query_hits(py_shape)
+    cdef Space space = <Space>data
+    py_shape = space._get_shape(shape)
+    if py_shape is not None:
+        space._add_query_hits(py_shape)
 
 
 cdef bool _call_collision_handler(cpArbiter *_arb, cpSpace *_space, void *data, int index) noexcept:
@@ -373,24 +365,40 @@ cdef class Space:
 
     def add_shape(self, Shape shape):
         assert shape._hashid_private not in self._shapes, "shape already added to space"
+        if cpShapeGetSpace(shape._shape) != NULL:
+            raise ValueError('The shape is already in a space')
+        check_unlocked(self._space)
         self._shapes[shape._hashid_private] = shape
         cpSpaceAddShape(self._space, shape._shape)
         return shape
 
     def add_static_shape(self, Shape static_shape):
         assert static_shape._hashid_private not in self._static_shapes, "shape already added to space"
+        if cpShapeGetSpace(static_shape._shape) != NULL:
+            raise ValueError('The shape is already in a space')
+        check_unlocked(self._space)
+        if not cpBodyIsRogue(static_shape._body._body):
+            raise ValueError(
+                'A static shape needs a body that is not in the space, such as '
+                'space.static_body')
         self._static_shapes[static_shape._hashid_private] = static_shape
         cpSpaceAddStaticShape(self._space, static_shape._shape)
         return static_shape
     
     def add_constraint(self, Constraint constraint):
         assert constraint not in self._constraints, "constraint allready added to space"
+        if constraint._constraint.space_private != NULL:
+            raise ValueError('The constraint is already in a space')
+        check_unlocked(self._space)
         self._constraints.append(constraint)
         cpSpaceAddConstraint(self._space, constraint._constraint)
         return constraint
 
     def add_body(self, Body body):
         assert body not in self._bodies, "body already added to space"
+        if cpBodyGetSpace(body._body) != NULL:
+            raise ValueError('The body is already in a space')
+        check_unlocked(self._space)
         self._bodies.append(body)
         cpSpaceAddBody(self._space, body._body)
         return body
@@ -423,18 +431,22 @@ cdef class Space:
                     self.remove_static(oo)
 
     def _remove_shape(self, Shape shape):
+        check_unlocked(self._space)
         del self._shapes[shape._hashid_private]
         cpSpaceRemoveShape(self._space, shape._shape)
 
     def _remove_static_shape(self, Shape static_shape):
+        check_unlocked(self._space)
         del self._static_shapes[static_shape._hashid_private]
         cpSpaceRemoveStaticShape(self._space, static_shape._shape)
 
     def _remove_body(self, Body body):
+        check_unlocked(self._space)
         self._bodies.remove(body)
         cpSpaceRemoveBody(self._space, body._body)
 
     def _remove_constraint(self, Constraint constraint):
+        check_unlocked(self._space)
         self._constraints.remove(constraint)
         cpSpaceRemoveConstraint(self._space, constraint._constraint)
 
@@ -453,12 +465,14 @@ cdef class Space:
         Update the collision detection info for the static shapes in the space.
         You only need to call this if you move one of the static shapes.
         '''
+        check_unlocked(self._space)
         cpSpaceReindexStatic(self._space)
 
     def reindex_shape(self, Shape shape):
         '''
         Update the collision detection data for a specific shape in the space.
         '''
+        check_unlocked(self._space)
         cpSpaceReindexShape(self._space, shape._shape)
 
     def step(self, dt):
@@ -469,9 +483,10 @@ cdef class Space:
         the collisions in the usual case.
         '''
         cpSpaceStep(self._space, dt)
-        for _, callback in self._post_step_callbacks.items():
+        # A callback can add new ones, which run after the next step
+        callbacks, self._post_step_callbacks = self._post_step_callbacks, {}
+        for callback in callbacks.values():
             callback(self)
-        self._post_step_callbacks = {}
 
     def register_bb_query_func(self, func):
         self._set_py_bb_query_func(func)
@@ -558,6 +573,13 @@ cdef class Space:
         cpSpaceUseSpatialHash(self._space, dim, count)
 
     def add_post_step_callback(self, callback_function, key, *args, **kwargs):
+        '''
+        Call callback_function(space, key, *args, **kwargs) after this step, or
+        after the next one if none is running. Use it to add or remove things in
+        a collision callback, where that isn't possible right away.
+
+        Return False if there is already a callback with this key.
+        '''
         if key in self._post_step_callbacks:
             return False
 
