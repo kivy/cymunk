@@ -94,3 +94,17 @@ def test_infinite_mass():
     body = cy.Body(infinite, infinite)
     assert body.mass == body.moment == float('inf')
     assert not body.is_static
+
+
+def test_groove_can_be_turned():
+    space = cy.Space()
+    space.gravity = 0, -100
+    body = cy.Body(1, 100)
+    space.add(body)
+    joint = cy.GrooveJoint(space.static_body, body, (-50, 0), (50, 0), ZERO)
+    space.add(joint)
+    joint.groove_a = 0, 50
+    joint.groove_b = 0, -50
+    for _ in range(240):
+        space.step(1 / 120)
+    assert tuple(body.position) == pytest.approx((0, -50), abs=.5)

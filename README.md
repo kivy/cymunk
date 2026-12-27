@@ -33,7 +33,7 @@ in C, which is included.
 |---|---|
 | **Python** | 3.11 to 3.15 |
 | **Computer** | Windows, macOS or Linux |
-| **Phones** | Android. iOS isn't supported yet. |
+| **Phones** | Android. [iOS](#android-and-ios) is experimental. |
 
 Cymunk doesn't need any other Python package. If you know some Python, you can
 follow this page. You don't need to know physics.
@@ -361,13 +361,18 @@ python examples/kivy/bouncing_balls.py
 
 The [examples README](examples/README.md) says what each one shows.
 
-## Android
+## Android and iOS
 
-Cymunk builds for Android, for 64-bit ARM phones and for the emulator. To put a
-Kivy game on Android, use [KivyForge](https://github.com/ElliotGarbus/kivyforge),
-which is still in beta. It needs an Android wheel of Cymunk, and there is no
-download page for that yet. The
-[KivEnt README](https://github.com/kivy/kivent#android) explains where to get one.
+Cymunk runs on Android, on 64-bit ARM phones and in the emulator. It also runs on
+the iPhone and in its simulator, but that is **experimental**: you need a Mac, and a
+Kivy game also needs Kivy 3 there, which isn't released yet.
+
+To put a Kivy game on a phone, use
+[KivyForge](https://github.com/ElliotGarbus/kivyforge), which is still in beta. It
+needs a version of Cymunk that is built for phones, and there is no download page
+for that yet. KivEnt builds one for both systems, and its
+[page about phones](https://github.com/kivy/kivent/blob/master/docs/phones.md)
+explains where to get it.
 
 ## If something goes wrong
 

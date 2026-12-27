@@ -11,7 +11,8 @@ def is_clockwise(points):
     Returns:
         bool: True if they go around like the hands of a clock.
     '''
-    cdef int a = 0, i = 0, j = 0
+    cdef double a = 0
+    cdef int i = 0, j = 0
     cdef int l_points = len(points)
     for i in range(l_points):
         j = i + 1
@@ -311,38 +312,35 @@ cdef class Segment(Shape):
 
     @property
     def a(self):
-        '''Vec2d: where the line starts, seen from the middle of the body.
-        Don't turn the line by changing its ends, because it doesn't
-        collide properly afterwards. Make a new `Segment` instead.'''
+        '''Vec2d: where the line starts, seen from the middle of the body.'''
         return Vec2d(self._segment_shape.a.x, self._segment_shape.a.y)
 
     @a.setter
     def a(self, a):
-        self._segment_shape.a = cpv(a[0], a[1])
+        cpSegmentShapeSetEndpoints(
+            self._shape, cpv(a[0], a[1]), self._segment_shape.b)
+        self._reindex()
 
     @property
     def b(self):
-        '''Vec2d: where the line ends, seen from the middle of the body. See
-        `a` before you change it.'''
+        '''Vec2d: where the line ends, seen from the middle of the body.'''
         return Vec2d(self._segment_shape.b.x, self._segment_shape.b.y)
 
     @b.setter
-    def b(self, a):
-        self._segment_shape.b = cpv(a[0], a[1])
+    def b(self, b):
+        cpSegmentShapeSetEndpoints(
+            self._shape, self._segment_shape.a, cpv(b[0], b[1]))
+        self._reindex()
 
     @property
     def radius(self):
-        '''number: half of how thick the line is. After you change it on a
-        static shape, call `space.reindex_static()`.'''
-        # TODO
-        '''
-        The thickness of the segment
-        '''
+        '''number: half of how thick the line is.'''
         return self._segment_shape.r
 
     @radius.setter
     def radius(self, r):
         self._segment_shape.r = r
+        self._reindex()
 
 # FIXME: This class is absent in Pymunk API,
 #        so it should be marked as depricated
@@ -408,10 +406,6 @@ cdef class Poly(Shape):
     .. code-block:: python
 
         triangle = Poly(body, [(-20, -10), (0, 25), (20, -10)])
-
-    If the polygon is smaller than about 1, list the corners in the
-    direction of the hands of a clock, because the order can't be corrected
-    for you.
 
     Args:
         body (Body): the body that it belongs to.
