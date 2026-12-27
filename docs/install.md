@@ -95,6 +95,18 @@ python -m pip install --index-url https://kengoon.github.io/cymunk/simple/ cymun
 `--index-url` tells pip to look only on that page. To get a newer test build later, run the command
 again, with `--upgrade` after `install`.
 
+??? tip "Do you use uv?"
+    Use this instead of steps 2 and 3:
+
+    ```bash
+    uv init my-game
+    cd my-game
+    uv add --index test-builds=https://kengoon.github.io/cymunk/simple/ cymunk
+    ```
+
+    To get newer test builds later, run `uv sync --upgrade`. This also updates the other packages of your
+    project.
+
 !!! warning "Unofficial, and only for testing"
     They come from a contributor's page, not from the Kivy team. They are made from the newest code, so
     something can be broken. Old ones are deleted, and the page goes away when Cymunk has official
