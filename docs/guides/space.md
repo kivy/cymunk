@@ -52,7 +52,8 @@ Always use the same small number, such as `space.step(1 / 60)`.
 | `space.iterations` | How carefully it works. Try 20 if piles of boxes are soft. | `10` |
 | `space.sleep_time_threshold` | How many seconds things lie still before they fall asleep | They never do |
 
-**Sleeping** saves a lot of work if many things lie around. They wake up when something hits them:
+**Sleeping** saves a lot of work if many things lie around. They wake up when something hits them, or when
+you move them, push them or change their speed:
 
 ```python
 space.sleep_time_threshold = 0.5
