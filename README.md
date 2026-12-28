@@ -41,7 +41,9 @@ follow this page. You don't need to know physics.
 ## Install
 
 `pip install cymunk` doesn't work yet. For now, you install Cymunk from GitHub,
-and your computer builds it. That usually takes less than a few minutes.
+and your computer builds it. That usually takes less than a few minutes. If you
+don't want to build it, you can try the unofficial
+[test builds](https://github.com/kivy/cymunk/blob/master/docs/install.md#test-builds).
 
 ### Step 1: Install the tools
 
