@@ -42,5 +42,5 @@ setup(
                              'chipmunk/constraints/*.h']},
     package_dir={'cymunk': 'cymunk'},
     ext_modules=[ext],
-    version='0.0.0.dev0',
+    version='1.0.0',
 )
