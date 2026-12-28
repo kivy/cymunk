@@ -14,6 +14,23 @@ hide: [navigation, toc]
 [Install](install.md){ .md-button style="color: #fff; border-color: #fff" }
 </div>
 
+## Install it
+
+=== "pip"
+
+    ```bash
+    python -m pip install --index-url https://kengoon.github.io/cymunk/simple/ cymunk
+    ```
+
+=== "uv"
+
+    ```bash
+    uv add --index test-builds=https://kengoon.github.io/cymunk/simple/ cymunk
+    ```
+
+This is a ready-made [test build](install.md), so you don't need a compiler or Git.
+New to this? The [install page](install.md) explains every step.
+
 ![Nine Cymunk examples running side by side, made with Kivy, KivEnt and pygame](images/examples.gif){ .game }
 
 Cymunk is a 2D physics library. You say what is in the world, and Cymunk works out how it moves. You draw

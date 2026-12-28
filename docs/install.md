@@ -5,7 +5,21 @@ description: Install Cymunk with pip or uv on Windows, macOS or Linux, and check
 
 # Install
 
-It takes three steps and a few minutes. You don't need a compiler or Git.
+=== "pip"
+
+    ```bash
+    python -m pip install --index-url https://kengoon.github.io/cymunk/simple/ cymunk
+    ```
+
+=== "uv"
+
+    ```bash
+    uv add --index test-builds=https://kengoon.github.io/cymunk/simple/ cymunk
+    ```
+
+That's all, if you already have Python and a project. You don't need a compiler or Git.
+
+**New to this?** Follow the three steps below. They take a few minutes.
 
 You need **Python 3.11 to 3.15** on macOS or Linux, or **Python 3.11 to 3.14** on Windows.
 
@@ -63,6 +77,15 @@ command again, with `--upgrade` after `install`.
 
     Run your programs with `uv run python your_file.py`. To get newer test builds later, run
     `uv sync --upgrade`. This also updates the other packages of your project.
+
+    **Does uv say that there is no wheel for macOS?** The Mac packages of a new test build sometimes come
+    some hours later. Add this to the end of your `pyproject.toml`, and run `uv add` again. uv then takes
+    the newest build that has them:
+
+    ```toml
+    [tool.uv]
+    required-environments = ["sys_platform == 'darwin'"]
+    ```
 
 ??? warning "Do you want to keep or share your project?"
     Only the newest three test builds stay online. uv writes the exact version into the file `uv.lock`.

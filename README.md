@@ -40,10 +40,14 @@ follow this page. You don't need to know physics.
 
 ## Install
 
+```bash
+python -m pip install --index-url https://kengoon.github.io/cymunk/simple/ cymunk
+```
+
 Cymunk isn't on PyPI yet, so this gets a ready-made
 [test build](https://github.com/kivy/cymunk/blob/master/docs/install.md) from a
 contributor's page. It's unofficial, and made from the newest code. You don't need
-a compiler or Git.
+a compiler or Git. New to this? Follow the steps:
 
 ### Step 1: Get Python
 
