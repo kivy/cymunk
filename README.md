@@ -11,7 +11,7 @@ It only does the physics. You draw the result with whatever you like, such as
 [Chipmunk](https://github.com/slembcke/Chipmunk2D), a fast physics engine written
 in C, which is included.
 
-![Nine Cymunk examples running side by side, made with Kivy, KivEnt and pygame](docs/images/examples.gif)
+![Nine Cymunk examples running side by side, made with Kivy, KivEnt and pygame](https://raw.githubusercontent.com/kivy/cymunk/master/docs/images/examples.gif)
 
 *The [examples](#examples) in this repository.*
 
@@ -220,7 +220,7 @@ why most objects need both.
 
 ## Bouncing balls with Kivy
 
-This is the whole [`bouncing_balls.py`](examples/kivy/bouncing_balls.py) example.
+This is the whole [`bouncing_balls.py`](https://github.com/kivy/cymunk/blob/master/examples/kivy/bouncing_balls.py) example.
 Tap the window to drop balls. It needs Kivy, which you install with
 `python -m pip install kivy`.
 
@@ -357,11 +357,11 @@ python examples/kivy/bouncing_balls.py
 
 | Folder | Install first | Examples |
 |---|---|---|
-| [`kivy`](examples/kivy) | `python -m pip install kivy` | `bouncing_balls`, `circle_box`, `coins`, `point_query`, `spiderweb` |
-| [`kivent`](examples/kivent) | [KivEnt](https://github.com/kivy/kivent#install) | `bouncing_balls`, with up to 2000 balls |
-| [`pygame`](examples/pygame) | `python -m pip install pygame-ce` | `arrows`, `balls_and_lines`, `box2d_pyramid`, `using_sprites` |
+| [`kivy`](https://github.com/kivy/cymunk/tree/master/examples/kivy) | `python -m pip install kivy` | `bouncing_balls`, `circle_box`, `coins`, `point_query`, `spiderweb` |
+| [`kivent`](https://github.com/kivy/cymunk/tree/master/examples/kivent) | [KivEnt](https://github.com/kivy/kivent#install) | `bouncing_balls`, with up to 2000 balls |
+| [`pygame`](https://github.com/kivy/cymunk/tree/master/examples/pygame) | `python -m pip install pygame-ce` | `arrows`, `balls_and_lines`, `box2d_pyramid`, `using_sprites` |
 
-The [examples README](examples/README.md) says what each one shows.
+The [examples README](https://github.com/kivy/cymunk/blob/master/examples/README.md) says what each one shows.
 
 ## Android and iOS
 
@@ -425,7 +425,7 @@ steps for each frame. Also check that they aren't just rolling off its end.
 
 - **Chat:** the [Kivy Discord](https://chat.kivy.org)
 - **Bugs and ideas:** [GitHub issues](https://github.com/kivy/cymunk/issues)
-- **Documentation:** the [`docs`](docs/index.md) folder has a tutorial, a guide
+- **Documentation:** the [`docs`](https://github.com/kivy/cymunk/blob/master/docs/index.md) folder has a tutorial, a guide
   for each part of Cymunk, and answers to common problems. Every class and method
   also explains itself: try `help(cymunk.Body)` in Python.
 - **Learn more:** Cymunk is much like [Pymunk](https://www.pymunk.org/en/latest/),
@@ -453,5 +453,5 @@ folder. On Windows, copy the `tests` folder to any other place and run
 
 ## License
 
-Cymunk is free to use, also in games you sell. It has the [MIT license](LICENSE),
+Cymunk is free to use, also in games you sell. It has the [MIT license](https://github.com/kivy/cymunk/blob/master/LICENSE),
 and so does Chipmunk.

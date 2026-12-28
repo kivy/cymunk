@@ -1,0 +1,125 @@
+name: Release
+
+# Build and test everything for PyPI: the wheels, and the source package.
+# It is uploaded only when a release is published on GitHub, and after an admin
+# has approved it. Started in any other way, this is a rehearsal: it does the
+# same, but uploads nothing. See .github/RELEASING.md
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/scripts/check_release.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # Stops if the tag of the release isn't the version in setup.py
+      - run: python3 .github/scripts/check_release.py version "$TAG"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+
+  wheels:
+    name: Wheels
+    needs: version
+    uses: ./.github/workflows/wheels.yml
+    with:
+      release: true
+
+  source:
+    name: Source package
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Build it
+        run: |
+          python -m pip install build pytest
+          python -m build --sdist
+
+      # Outside of the repository, so the tests can't use its files.
+      - name: Install it like a user, and run the tests
+        run: |
+          python -m pip install dist/*.tar.gz
+          cp -r tests "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          python -m pytest tests
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  check:
+    name: Check the files
+    needs: [wheels, source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '{wheels-*,source}'
+          path: dist
+          merge-multiple: true
+
+      - name: Check that PyPI will accept them
+        run: |
+          python -m pip install twine
+          python -m twine check --strict dist/*
+          python .github/scripts/check_release.py files dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Upload to PyPI
+    needs: check
+    # Never for a rehearsal, and never in a fork
+    if: github.event_name == 'release' && github.repository == 'kivy/cymunk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # An admin has to approve this environment. It has no password: PyPI trusts
+    # this workflow.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/cymunk/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # So it can be started again if the upload stops halfway
+          skip-existing: true
