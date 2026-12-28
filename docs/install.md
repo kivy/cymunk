@@ -107,6 +107,30 @@ again, with `--upgrade` after `install`.
     To get newer test builds later, run `uv sync --upgrade`. This also updates the other packages of your
     project.
 
+??? warning "Do you want to keep or share your project?"
+    Only the newest three test builds stay online. uv writes the exact version into the file `uv.lock`.
+    When it is gone, your project still works on your computer, but a new install, for example by a
+    friend, stops with `404 Not Found`.
+
+    **To repair it,** take the newest test build, and try your project again afterwards, because the code
+    is newer:
+
+    ```bash
+    uv sync --upgrade
+    ```
+
+    **To be safe,** keep a copy. This needs pip, and puts it in the folder `keep`:
+
+    ```bash
+    python -m pip download --no-deps -d keep --index-url https://kengoon.github.io/cymunk/simple/ cymunk
+    ```
+
+    The copy only fits the same system and the same Python version. To install it later:
+
+    ```bash
+    python -m pip install --no-index --find-links keep cymunk
+    ```
+
 !!! warning "Unofficial, and only for testing"
     They come from a contributor's page, not from the Kivy team. They are made from the newest code, so
     something can be broken. Old ones are deleted, and the page goes away when Cymunk has official
