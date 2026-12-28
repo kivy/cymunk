@@ -1,0 +1,28 @@
+# Settings for the wheels, used by .github/workflows/wheels.yml
+
+[tool.cibuildwheel]
+build = "cp311-* cp312-* cp313-* cp314-* cp315-*"
+# Kivy has no wheels for musllinux, and none for Python without the GIL.
+skip = "*-musllinux_* cp31?t-*"
+test-requires = "pytest"
+test-sources = ["tests"]
+test-command = "python -m pytest tests"
+
+[tool.cibuildwheel.linux]
+# Without the debug symbols the wheels are much smaller.
+repair-wheel-command = "auditwheel repair --strip -w {dest_dir} {wheel}"
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]
+
+[tool.cibuildwheel.macos]
+# One wheel for both Intel and Apple processors.
+archs = ["universal2"]
+
+[tool.cibuildwheel.android]
+build = "cp314-* cp315-*"
+
+[tool.cibuildwheel.ios]
+build = "cp315-*"
+archs = ["arm64_iphoneos", "arm64_iphonesimulator"]
+xbuild-tools = []
