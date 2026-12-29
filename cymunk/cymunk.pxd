@@ -22,6 +22,10 @@ cdef extern from "chipmunk/chipmunk.h":
     ctypedef unsigned int cpTimestamp
 
 
+    ctypedef struct cpComponentNode:
+        # How long the body has been lying still, in seconds
+        cpFloat idleTime
+
     ctypedef struct cpBody:
         # Mass of the body
         cpFloat m
@@ -51,6 +55,8 @@ cdef extern from "chipmunk/chipmunk.h":
         cpFloat v_limit
         # Maximum rotational rate (in radians/second) allowed when updating the angular velocity
         cpFloat w_limit
+        # What Chipmunk remembers for letting the body sleep
+        cpComponentNode node "CP_PRIVATE(node)"
 
 
     ctypedef struct cpShape:

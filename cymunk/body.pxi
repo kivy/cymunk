@@ -18,6 +18,17 @@ cdef int check_unlocked(cpSpace *space) except -1:
     return 0
 
 
+# A sleeping body doesn't move, whatever its speed is. So everything that is
+# meant to move a body has to wake it up. An awake body only starts to count
+# from 0 again. cpBodyActivate would do that, too, but it also visits all that
+# the body touches, and that is gone if the space is gone.
+cdef inline void wake_up(cpBody *body) noexcept:
+    if cpBodyIsSleeping(body):
+        cpBodyActivate(body)
+    else:
+        body.node.idleTime = 0
+
+
 cdef class Body:
     '''One thing that can move. It has a mass, a place, an angle and a speed,
     but no outline: give it one or more shapes, or it goes through
@@ -117,6 +128,7 @@ cdef class Body:
 
     @torque.setter
     def torque(self, t):
+        wake_up(self._body)
         self._body.t = t
 
     @property
@@ -129,6 +141,7 @@ cdef class Body:
 
     @position.setter
     def position(self, pos):
+        wake_up(self._body)
         self._body.p = cpv(pos[0], pos[1])
 
     @property
@@ -139,6 +152,7 @@ cdef class Body:
 
     @velocity.setter
     def velocity(self, vel):
+        wake_up(self._body)
         self._body.v = cpv(vel[0], vel[1])
 
     @property
@@ -158,6 +172,7 @@ cdef class Body:
 
     @angular_velocity.setter
     def angular_velocity(self, w):
+        wake_up(self._body)
         self._body.w = w
 
     @property
@@ -178,6 +193,7 @@ cdef class Body:
 
     @force.setter
     def force(self, f):
+        wake_up(self._body)
         self._body.f = cpv(f.x, f.y)
 
     @property
@@ -237,12 +253,14 @@ cdef class Body:
         cpBodyApplyForce(self._body, cpv(f[0], f[1]), cpv(r[0], r[1]))
 
     def activate(self):
-        '''Wake it up, if it sleeps.'''
+        '''Wake it up, if it sleeps. You rarely need this: a body also wakes
+        up when you move it, push it or change its speed.'''
         cpBodyActivate(self._body)
 
     def sleep(self):
         '''Let it fall asleep right now. It wakes up when something touches
-        it. It has to be in a space, and this isn't possible in a callback.'''
+        it, or when you move it, push it or change its speed. It has to be in
+        a space, and this isn't possible in a callback.'''
         if cpBodyIsRogue(self._body):
             raise ValueError('Only a body that is in a space can sleep')
         check_unlocked(cpBodyGetSpace(self._body))
