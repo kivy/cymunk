@@ -48,7 +48,7 @@ Click on what you see.
     finds the source code instead of the installed Cymunk. Keep your programs in another folder.
 
 ??? question "The build says Microsoft Visual C++ is required (Windows)"
-    Install the C++ Build Tools from [step 1](install.md#step-1-get-the-tools). Make sure that
+    Install the C++ Build Tools from [Build it yourself](install.md#build-it-yourself). Make sure that
     **Desktop development with C++** is selected.
 
 ## Ask a question

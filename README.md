@@ -40,16 +40,73 @@ follow this page. You don't need to know physics.
 
 ## Install
 
-`pip install cymunk` doesn't work yet. For now, you install Cymunk from GitHub,
-and your computer builds it. That usually takes less than a few minutes. If you
-don't want to build it, you can try the unofficial
-[test builds](https://github.com/kivy/cymunk/blob/master/docs/install.md#test-builds).
+```bash
+python -m pip install --index-url https://kengoon.github.io/cymunk/simple/ cymunk
+```
 
-### Step 1: Install the tools
+Cymunk isn't on PyPI yet, so this gets a ready-made
+[test build](https://github.com/kivy/cymunk/blob/master/docs/install.md) from a
+contributor's page. It's unofficial, and made from the newest code. You don't need
+a compiler or Git. New to this? Follow the steps:
 
-You need [Python](https://www.python.org/downloads/),
-[Git](https://git-scm.com/downloads), which downloads the code, and a
-**C compiler**, which turns it into something your computer can run.
+### Step 1: Get Python
+
+Get it from [python.org](https://www.python.org/downloads/). On Windows, tick
+**Add python.exe to PATH** if the installer asks. On Ubuntu or Debian, also run
+`sudo apt install python3-venv`.
+
+### Step 2: Make a virtual environment
+
+A virtual environment is a private folder for the packages of one project, so
+they can't get in the way of your other projects. Open a terminal in your
+project's folder.
+
+**macOS and Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+Your terminal now shows `(.venv)` at the start of the line. When you open a new
+terminal later, run the second command again.
+
+### Step 3: Install Cymunk
+
+```bash
+python -m pip install --index-url https://kengoon.github.io/cymunk/simple/ cymunk
+```
+
+That's it!
+
+<details>
+<summary><b>Do you use uv?</b></summary>
+
+[uv](https://docs.astral.sh/uv/) is a faster alternative to `pip`. You don't
+need it, but if you have it, use this instead of steps 2 and 3:
+
+```bash
+uv init my-game
+cd my-game
+uv add --index test-builds=https://kengoon.github.io/cymunk/simple/ cymunk
+```
+
+Run your programs with `uv run python your_file.py`.
+
+</details>
+
+### Build it yourself
+
+Do this if you want to change Cymunk, or if there is no test build for your
+computer. You need Python, [Git](https://git-scm.com/downloads) and a
+**C compiler**, which turns the code into something your computer can run.
 
 <details>
 <summary><b>Windows</b></summary>
@@ -84,65 +141,19 @@ sudo apt install git build-essential python3-dev python3-venv
 
 </details>
 
-### Step 2: Make a virtual environment
-
-A virtual environment is a private folder for the packages of one project, so
-they can't get in the way of your other projects. Open a terminal in your
-project's folder.
-
-**macOS and Linux**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-**Windows**
-
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-Your terminal now shows `(.venv)` at the start of the line. When you open a new
-terminal later, run the second command again.
-
-### Step 3: Install Cymunk
+Then do step 2, and this instead of step 3:
 
 ```bash
 python -m pip install "git+https://github.com/kivy/cymunk"
 ```
 
-That's it!
-
-<details>
-<summary><b>Do you use uv?</b></summary>
-
-[uv](https://docs.astral.sh/uv/) is a faster alternative to `pip`. You don't
-need it, but if you have it, use this instead of steps 2 and 3:
+With uv, use this instead of steps 2 and 3:
 
 ```bash
 uv init my-game
 cd my-game
 uv add "cymunk @ git+https://github.com/kivy/cymunk"
 ```
-
-uv writes Cymunk into your `pyproject.toml`, so anyone who works on your project
-can install it with `uv sync`:
-
-```toml
-[project]
-dependencies = [
-    "cymunk",
-]
-
-[tool.uv.sources]
-cymunk = { git = "https://github.com/kivy/cymunk" }
-```
-
-Run your programs with `uv run python your_file.py`.
-
-</details>
 
 ## Your first simulation
 
@@ -381,7 +392,7 @@ explains where to get it.
 <details>
 <summary><b>The build says Microsoft Visual C++ is required (Windows)</b></summary>
 
-Install the C++ Build Tools from [step 1](#step-1-install-the-tools). Make sure
+Install the C++ Build Tools from [Build it yourself](#build-it-yourself). Make sure
 that **Desktop development with C++** is selected.
 
 </details>
