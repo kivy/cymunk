@@ -64,6 +64,24 @@ body.velocity_limit = 600               # never faster than this
 **Don't set the `position` of something in every frame** if it should bump into things. It then jumps
 from place to place, and can land inside a wall.
 
+## A wall that moves once
+
+Floors and walls stay where they are. Do you want to put one somewhere else, for example to open a door? Give
+it its own body, move that, and tell the space:
+
+```python
+door = cymunk.Body()
+door.position = 300, 0
+space.add_static(cymunk.Segment(door, (-50, 0), (50, 0), 5))
+
+door.position = 600, 0      # open the door
+space.reindex_static()      # don't forget this
+```
+
+Without the last line, things still bump into the place where the door was.
+
+Does it move all the time? Then make a lift.
+
 ## A lift
 
 A lift isn't pushed by gravity or by the people on it. Make it `'INF'`, add **only its shape** to the
