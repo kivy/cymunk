@@ -88,7 +88,7 @@ command again, with `--upgrade` after `install`.
     ```
 
 ??? warning "Do you want to keep or share your project?"
-    Only the newest three test builds stay online. uv writes the exact version into the file `uv.lock`.
+    Only the newest three test builds of each platform stay online. uv writes the exact version into the file `uv.lock`.
     When it is gone, your project still works on your computer, but a new install, for example by a
     friend, stops with `404 Not Found`.
 
