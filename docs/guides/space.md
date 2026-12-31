@@ -23,6 +23,7 @@ space.step(1 / 60)      # in every frame
 | Add a joint | `space.add(joint)` |
 | Remove things that move | `space.remove(shape, body)` |
 | Remove floors and walls | `space.remove_static(shape)` |
+| Move floors and walls | [Move the body, then `space.reindex_static()`](bodies.md#a-wall-that-moves-once) |
 
 If you remove a body, remove its shapes and joints too. Otherwise they stay behind, and things bump
 into something that you can't see.

@@ -21,11 +21,12 @@ cdef int check_unlocked(cpSpace *space) except -1:
 # A sleeping body doesn't move, whatever its speed is. So everything that is
 # meant to move a body has to wake it up. An awake body only starts to count
 # from 0 again. cpBodyActivate would do that, too, but it also visits all that
-# the body touches, and that is gone if the space is gone.
+# the body touches, and that is gone if the space is gone. A static body never
+# sleeps, and its idleTime is what makes it static, so that has to stay.
 cdef inline void wake_up(cpBody *body) noexcept:
     if cpBodyIsSleeping(body):
         cpBodyActivate(body)
-    else:
+    elif not cpBodyIsStatic(body):
         body.node.idleTime = 0
 
 
